@@ -86,7 +86,7 @@ El cupón fijo del periodo $i$ es
 \end{equation}
 siempre del periodo completo, también en el periodo en curso de un swap envejecido. La pata flotante se valúa
 por réplica: el cupón es el factor de capitalización a un día del periodo menos uno, y se obtiene del cociente
-de factores de descuento de la curva de proyección $c$,
+de factores de descuento de la curva de proyección $c$ \citep{brigo2006},
 \begin{equation}\label{eq:cap03-cupon-flotante}
   C^{\mathrm{flo}}_i=\Nom\!\left(G_i\,\frac{\widetilde P_c(d_{i-1})}{\widetilde P_c(d_i)}-1\right),
   \qquad G_1=G,\quad G_i=1\ (i\ge2),
@@ -122,7 +122,7 @@ Ambos cupones son filas de \codigo{src/instruments/ois_swap.cpp}{OisSwap::cashFl
 
 El flujo neto de cada periodo es $\varphi\,(C^{\mathrm{flo}}_i-C^{\mathrm{fij}}_i)$: el pagador de fija recibe la
 flotante ($\varphi=+1$) y el recibidor la paga ($\varphi=-1$). Todos los flujos se descuentan en la curva
-$c'$ al día de pago:
+$c'$ al día de pago \citep{brigo2006}:
 \begin{align}
   \PV &= \varphi\sum_{i=1}^{n}\bigl(C^{\mathrm{flo}}_i-C^{\mathrm{fij}}_i\bigr)\,\DF{c'}{d_i/365},
   \label{eq:cap03-pv}\\
