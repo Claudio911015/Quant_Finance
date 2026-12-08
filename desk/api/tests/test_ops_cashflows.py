@@ -169,17 +169,18 @@ def test_totals_add_up_to_the_rows_and_each_group_to_its_own_rows(client):
     _new_bond(client)
     body = _get(client)
     rows, totals = body["rows"], body["totals"]
-    assert totals["amount_mxn"] == pytest.approx(sum(r["amount_mxn"] for r in rows), abs=1e-9)
+    # tolerancia relativa: el backend suma con += y sum() (3.12, compensada) difiere en el último bit de un double
+    assert totals["amount_mxn"] == pytest.approx(sum(r["amount_mxn"] for r in rows), rel=1e-12)
 
     def check(groups, key, with_amount):
         assert [g[key] for g in groups] == sorted({r[key] for r in rows})
         for g in groups:
             members = [r for r in rows if r[key] == g[key]]
             assert g["count"] == len(members)
-            assert g["amount_mxn"] == pytest.approx(sum(r["amount_mxn"] for r in members), abs=1e-9)
+            assert g["amount_mxn"] == pytest.approx(sum(r["amount_mxn"] for r in members), rel=1e-12)
             assert ("amount" in g) == with_amount
             if with_amount:
-                assert g["amount"] == pytest.approx(sum(r["amount"] for r in members), abs=1e-9)
+                assert g["amount"] == pytest.approx(sum(r["amount"] for r in members), rel=1e-12)
         assert sum(g["count"] for g in groups) == len(rows)
 
     check(totals["by_date"], "date", False)
