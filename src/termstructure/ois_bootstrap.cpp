@@ -73,6 +73,9 @@ YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
     for (std::size_t i = 1; i < quotes.size(); ++i)
         if (quotes[i].days <= quotes[i - 1].days)
             throw std::invalid_argument("bootstrapOis: quote days must be strictly increasing");
+    for (const auto& q : quotes)
+        if (!std::isfinite(q.rate))
+            throw std::invalid_argument("bootstrapOis: quote rate must be finite");
 
     std::vector<double> mats, zeros;
     mats.reserve(quotes.size());
@@ -109,7 +112,9 @@ YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
                 return q.rate * annuity - (1.0 - dfs.back());
             };
 
-            if (residual(kZeroLo) * residual(kZeroHi) > 0.0)
+            const double lo = residual(kZeroLo);
+            const double hi = residual(kZeroHi);
+            if (!std::isfinite(lo) || !std::isfinite(hi) || lo * hi > 0.0)
                 throw std::runtime_error("bootstrapOis: no zero rate solves the OIS at "
                                          + std::to_string(q.days) + " days");
             z = math::brent(residual, kZeroLo, kZeroHi, kSolveTol, kSolveMaxIt);

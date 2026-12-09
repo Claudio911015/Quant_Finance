@@ -50,7 +50,7 @@ std::vector<int> oisPaymentDays(int maturityDays, int periodDays);
 /// @throws std::invalid_argument if @p quotes is empty, has fewer than two entries
 ///         (a YieldCurve needs two pillars), `days` is not strictly increasing and
 ///         positive, @p periodDays <= 0, @p accrualDcc is THIRTY_360 or ACT_ACT_ISDA
-///         (they need calendar dates), or @p method is LogLinear.
+///         (they need calendar dates), @p method is LogLinear, or a quote rate is not finite.
 /// @throws std::runtime_error    if a pillar cannot be solved (non-positive DF or no root in the search range).
 YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
                         math::DayCountConvention accrualDcc = math::DayCountConvention::ACT_360,

@@ -114,6 +114,16 @@ TEST(OisBootstrap, InvalidInputsThrow) {
     zeroDays[0].days = 0;
     EXPECT_THROW(bootstrapOis(zeroDays, kPeriod), std::invalid_argument);
 
+    // T-0120: a NaN rate made the residual NaN, the sign check passed, and brent returned the
+    // 2.0 search bound (a 200% zero rate); a NaN deposit gave a NaN zero. Both must throw.
+    std::vector<OisQuote> nanOis = mixedQuotes();
+    nanOis[1].rate = std::nan("");
+    EXPECT_THROW(bootstrapOis(nanOis, kPeriod), std::invalid_argument);
+
+    std::vector<OisQuote> nanDeposit = mixedQuotes();
+    nanDeposit[0].rate = std::nan("");
+    EXPECT_THROW(bootstrapOis(nanDeposit, kPeriod), std::invalid_argument);
+
     EXPECT_THROW(oisPaymentDays(0, 28), std::invalid_argument);
     EXPECT_THROW(oisPaymentDays(364, 0), std::invalid_argument);
 }
