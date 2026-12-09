@@ -1045,7 +1045,7 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
     //
     // Two choices that the plan text did not fix, both needed for the comparison to be about the model:
     //  * Each engine prices the swap at ITS par rate. OisSwap accrues ACT/360; InterestRateSwap accrues 28/365
-    //    and runs its floating leg to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in
+    //    (the fixed leg of 5.0 years is now complete, with no truncated coupon). With the OisSwap rate in
     //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 14 %
     //    (flat curve) and 17 % (sloped curve): a different swap, not a different model.
     //  * Flat 7 % curve. On a sloped curve CVACalculator drifts: its theta(t) takes a finite-difference

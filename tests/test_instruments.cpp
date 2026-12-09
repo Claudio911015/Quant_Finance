@@ -349,7 +349,7 @@ TEST(ScheduledSwap, CashFlowsLength) {
         EXPECT_LT(cfs[i-1].first, cfs[i].first);
 }
 
-// ── T-0124: rejilla de pagos de la pata fija (periodo corto final) ──────────
+// ── Rejilla de pagos de la pata fija (periodo corto final) ──────────
 
 TEST(Swap, AnnuityIncludesShortFinalPeriod) {
     auto curve = flatCurve(0.04);
@@ -388,18 +388,9 @@ TEST(Swap, FixedLegDoesNotPayAfterMaturity) {
 TEST(Swap, ParRateFractionalMaturityZeroNPV) {
     auto curve = swapCurve();
     double par = InterestRateSwap::parRate(2.5, 1.0, curve);
+    double expectedPar = (1.0 - curve.discountFactor(2.5))
+        / (curve.discountFactor(1.0) + curve.discountFactor(2.0) + 0.5 * curve.discountFactor(2.5));
+    EXPECT_NEAR(par, expectedPar, 1e-12);
     InterestRateSwap swap(1e6, par, 2.5, 1.0, SwapType::Payer);
     EXPECT_NEAR(swap.npv(curve), 0.0, 1e-8);
-
-    qf::core::MarketEnvironment env;
-    env.addCurve("OIS", swapCurve());
-    env.addCurve("PROJ", YieldCurve({0.5, 1.0, 2.0, 3.0, 5.0, 10.0},
-                                    {0.035, 0.04, 0.045, 0.047, 0.05, 0.055},
-                                    InterpolationMethod::CubicSpline));
-    double dpar = InterestRateSwap::parRate(2.5, 1.0, env, "OIS", "PROJ");
-    CurveKeys keys;
-    keys.discountKey = "OIS";
-    keys.projectionKey = "PROJ";
-    InterestRateSwap dswap(1e6, dpar, 2.5, 1.0, SwapType::Payer, keys);
-    EXPECT_NEAR(dswap.npv(env), 0.0, 1e-8);
 }

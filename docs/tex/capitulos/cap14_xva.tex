@@ -792,8 +792,7 @@ a 4.4 años es $\verif{cap14-legacy-tasa-simulada}{0.074379}$ frente a la del mo
 $f(0,t)+\tfrac{\sigma^{2}}{2a^{2}}(1-e^{-at})^{2}=\verif{cap14-legacy-tasa-modelo}{0.073230}$ (recálculo, tolerancia $5\times10^{-7}$): un
 exceso de $\verif{cap14-legacy-tasa-sesgo-pb}{11.49}$~\pb\ (tolerancia $5\times10^{-3}$; el error estándar de la
 media es de unos $1.3$~\pb). Lo documenta la Metodología («Motor anterior retirado»). Ojo con el alcance de la última columna: compara el CVA de dos
-swaps distintos, cada uno a su tasa par (el del calculador anterior devenga 28/365 y su pata flotante llega a 5.0 años contra pagos
-fijos hasta 4.986), con el CVA exacto del swap del motor nuevo; es una medida aproximada, y la evidencia limpia del sesgo del
+swaps distintos, cada uno a su tasa par (el del calculador anterior devenga 28/365), con el CVA exacto del swap del motor nuevo; es una medida aproximada, y la evidencia limpia del sesgo del
 calculador anterior es la de la tasa corta media. El comparador de la prueba de
 humo (\codigo{tests/test_ExposureEngine.cpp}{CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve}) sólo se cumple en
 curva plana, y con margen delgado precisamente por este sesgo. \texttt{CVACalculator} no se corrigió (el desk dejó de usarlo).

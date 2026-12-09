@@ -105,20 +105,19 @@ double periodCouponCF(const ScheduledLeg& leg, std::size_t i,
 double Leg::calculatePV(const core::MarketEnvironment& env) const
 {
     const auto& curve = env.curve();
-    // dt: uniform time step between payment dates (calendar time, unaffected by DCC).
-    // tau: accrual fraction per period — the interest numerator in each payment.
+    // grid: (payTime, tau) of the fixed schedule; full periods plus a short final period at maturity.
     const auto grid = fixedPayGrid(maturity(), frequency_, dcc_);
 
     if (floating_) {
         // Floating leg PV = N * (1 - P(0,T)) via the floating-leg replication identity.
-        // Spread payments are N * spread * tau at each payment date i*dt.
+        // Spread payments are N * spread * tau at each payment date of the grid.
         double floatPV = notional_ * (1.0 - curve.discountFactor(maturity()));
         for (const auto& [t, tau] : grid)
             floatPV += notional_ * spread_ * tau * curve.discountFactor(t);
         return floatPV;
     }
 
-    // Fixed leg: N * K * tau at each payment date i*dt, plus notional at maturity.
+    // Fixed leg: N * K * tau at each payment date of the grid, plus notional at maturity.
     double fixedPV = 0.0;
     for (const auto& [t, tau] : grid)
         fixedPV += notional_ * fixedRate_ * tau * curve.discountFactor(t);
