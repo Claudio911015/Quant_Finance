@@ -114,6 +114,15 @@ TEST(OisBootstrap, InvalidInputsThrow) {
     zeroDays[0].days = 0;
     EXPECT_THROW(bootstrapOis(zeroDays, kPeriod), std::invalid_argument);
 
+    // NaN: every comparison is false, so range checks do not catch it.
+    std::vector<OisQuote> nanOis = mixedQuotes();
+    nanOis[1].rate = std::nan("");
+    EXPECT_THROW(bootstrapOis(nanOis, kPeriod), std::invalid_argument);
+
+    std::vector<OisQuote> nanDeposit = mixedQuotes();
+    nanDeposit[0].rate = std::nan("");
+    EXPECT_THROW(bootstrapOis(nanDeposit, kPeriod), std::invalid_argument);
+
     EXPECT_THROW(oisPaymentDays(0, 28), std::invalid_argument);
     EXPECT_THROW(oisPaymentDays(364, 0), std::invalid_argument);
 }
