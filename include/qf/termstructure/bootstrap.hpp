@@ -23,7 +23,11 @@ struct BootstrapInstrument {
 // applies it to the log of the zero rate (NaN for non-positive rates), so the
 // solve would silently return a curve that does not reprice.
 // @throws std::invalid_argument if `instruments` is empty, not sorted by strictly
-//         increasing maturity, or `method` is LogLinear.
+//         increasing maturity, or `method` is LogLinear; if any instrument has a
+//         maturity that is not positive and finite, or a non-finite rate; if a swap
+//         is the first instrument (it has no earlier pillar); if a swap frequency is
+//         not positive; or if a swap's maturity * frequency is not an integer within
+//         1e-9 (the maturity is off the 1/frequency payment grid).
 // @throws std::runtime_error if a swap pillar has no root in the search range.
 YieldCurve bootstrap(const std::vector<BootstrapInstrument>& instruments,
                      math::InterpolationMethod method = math::InterpolationMethod::CubicSpline);
