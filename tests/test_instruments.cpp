@@ -2,6 +2,7 @@
 #include <qf/instruments/bond.hpp>
 #include <qf/instruments/swap.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
+#include <qf/core/market_environment.hpp>
 #include <cmath>
 
 using namespace qf::instruments;
@@ -346,4 +347,59 @@ TEST(ScheduledSwap, CashFlowsLength) {
     // Dates should be in ascending order
     for (std::size_t i = 1; i < cfs.size(); ++i)
         EXPECT_LT(cfs[i-1].first, cfs[i].first);
+}
+
+// ── T-0124: rejilla de pagos de la pata fija (periodo corto final) ──────────
+
+TEST(Swap, AnnuityIncludesShortFinalPeriod) {
+    auto curve = flatCurve(0.04);
+    double expected = curve.discountFactor(1.0) + curve.discountFactor(2.0)
+                    + 0.5 * curve.discountFactor(2.5);
+    EXPECT_NEAR(InterestRateSwap::annuity(2.5, 1.0, curve), expected, 1e-12);
+}
+
+TEST(Swap, ParRateShortMaturityNeverInfOrNaN) {
+    auto curve = flatCurve(0.04);
+    try {
+        double r = InterestRateSwap::parRate(0.25, 2.0, curve);
+        EXPECT_TRUE(std::isfinite(r));
+    } catch (const std::invalid_argument&) {
+        SUCCEED();
+    }
+}
+
+TEST(Swap, AnnuityKeepsCouponLostByTruncation) {
+    // 0.29*100 = 28.999999999999996 must still give 29 periods, last at t = 0.29.
+    auto curve = flatCurve(0.04);
+    double expected = 0.0;
+    for (int i = 1; i <= 29; ++i) expected += 0.01 * curve.discountFactor(i * 0.01);
+    EXPECT_NEAR(InterestRateSwap::annuity(0.29, 100.0, curve), expected, 1e-12);
+}
+
+TEST(Swap, FixedLegDoesNotPayAfterMaturity) {
+    auto curve = swapCurve();
+    Leg leg("USD", DayCountConvention::ACT_365, 1e6, 2.5, 0.04, 0.0, false, 1.0);
+    double expected = 1e6 * (0.04 * (curve.discountFactor(1.0) + curve.discountFactor(2.0)
+                                     + 0.5 * curve.discountFactor(2.5))
+                             + curve.discountFactor(2.5));
+    EXPECT_NEAR(leg.calculatePV(qf::core::MarketEnvironment(curve)), expected, 1e-6);
+}
+
+TEST(Swap, ParRateFractionalMaturityZeroNPV) {
+    auto curve = swapCurve();
+    double par = InterestRateSwap::parRate(2.5, 1.0, curve);
+    InterestRateSwap swap(1e6, par, 2.5, 1.0, SwapType::Payer);
+    EXPECT_NEAR(swap.npv(curve), 0.0, 1e-8);
+
+    qf::core::MarketEnvironment env;
+    env.addCurve("OIS", swapCurve());
+    env.addCurve("PROJ", YieldCurve({0.5, 1.0, 2.0, 3.0, 5.0, 10.0},
+                                    {0.035, 0.04, 0.045, 0.047, 0.05, 0.055},
+                                    InterpolationMethod::CubicSpline));
+    double dpar = InterestRateSwap::parRate(2.5, 1.0, env, "OIS", "PROJ");
+    CurveKeys keys;
+    keys.discountKey = "OIS";
+    keys.projectionKey = "PROJ";
+    InterestRateSwap dswap(1e6, dpar, 2.5, 1.0, SwapType::Payer, keys);
+    EXPECT_NEAR(dswap.npv(env), 0.0, 1e-8);
 }

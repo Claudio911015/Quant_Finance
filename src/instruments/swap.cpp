@@ -8,25 +8,41 @@
 
 namespace qf::instruments {
 
-/// @brief Sum of discounted period fractions: Σ τ · P(0, i·dt).
+/// @brief Payment grid shared by the fixed leg, the annuity and the projection grid.
 ///
-/// @param maturity   Swap tenor in years.
-/// @param frequency  Payment periods per year.
-/// @param curve      Discount curve.
-/// @param dcc        Day-count convention (determines τ per period; default ACT_365).
+/// Full periods: n = ⌊maturity·frequency + 1e-9⌋ dates at i/frequency with accrual
+/// `periodFraction(frequency, dcc)`; plus a short final period ending exactly at @p maturity
+/// (accrual proportional to its length) when maturity − n/frequency > 1e-9.
+/// @throws std::invalid_argument if inputs are not positive/finite or the grid is empty.
+static std::vector<std::pair<double, double>>
+fixedPayGrid(double maturity, double frequency,
+             math::DayCountConvention dcc = math::DayCountConvention::ACT_365)
+{
+    if (!(maturity > 0.0) || !(frequency > 0.0) || !std::isfinite(maturity) || !std::isfinite(frequency))
+        throw std::invalid_argument("fixedPayGrid: maturity and frequency must be positive and finite");
+    const double dt  = 1.0 / frequency;
+    const double tau = math::periodFraction(frequency, dcc);
+    const int    n   = static_cast<int>(std::floor(maturity * frequency + 1e-9));
+    std::vector<std::pair<double, double>> grid;
+    grid.reserve(static_cast<std::size_t>(n) + 1);
+    for (int i = 1; i <= n; ++i)
+        grid.emplace_back(i * dt, tau);
+    const double last = grid.empty() ? 0.0 : grid.back().first;
+    if (maturity - last > 1e-9)
+        grid.emplace_back(maturity, tau * (maturity - last) * frequency);
+    if (grid.empty())
+        throw std::invalid_argument("fixedPayGrid: empty payment grid");
+    return grid;
+}
+
+/// @brief Sum of discounted accruals: Σ τᵢ · P(0, tᵢ) over fixedPayGrid.
 static double discountAnnuity(double maturity, double frequency,
                                const termstructure::YieldCurve& curve,
                                math::DayCountConvention dcc = math::DayCountConvention::ACT_365)
 {
-    double dt  = 1.0 / frequency;                       // calendar step (schedule)
-    double tau = math::periodFraction(frequency, dcc);  // accrual fraction per period
-    int nPayments = static_cast<int>(maturity * frequency);
     double sum = 0.0;
-
-    for (int i = 1; i <= nPayments; ++i) {
-        double t = i * dt;
+    for (const auto& [t, tau] : fixedPayGrid(maturity, frequency, dcc))
         sum += tau * curve.discountFactor(t);
-    }
     return sum;
 }
 
@@ -44,16 +60,9 @@ static double discountAnnuity(double maturity, double frequency,
 /// truncates (⌊·⌋) while the other rounds. See swap.cpp review notes.
 static std::vector<double> projectionPayTimes(double maturity, double frequency)
 {
-    const double dt = 1.0 / frequency;
-    const int    n  = static_cast<int>(maturity * frequency);  // full regular periods (⌊·⌋)
     std::vector<double> times;
-    times.reserve(static_cast<std::size_t>(n) + 1);
-    for (int i = 1; i <= n; ++i)
-        times.push_back(i * dt);
-    // Append the exact maturity when the regular grid ended before it (stub period). The
-    // 1e-9 guard avoids a duplicate near-zero-length period on period-aligned maturities.
-    if (times.empty() || maturity - times.back() > 1e-9)
-        times.push_back(maturity);
+    for (const auto& g : fixedPayGrid(maturity, frequency))
+        times.push_back(g.first);
     return times;
 }
 
@@ -98,23 +107,21 @@ double Leg::calculatePV(const core::MarketEnvironment& env) const
     const auto& curve = env.curve();
     // dt: uniform time step between payment dates (calendar time, unaffected by DCC).
     // tau: accrual fraction per period — the interest numerator in each payment.
-    double dt  = 1.0 / frequency_;
-    double tau = math::periodFraction(frequency_, dcc_);
-    int    n   = static_cast<int>(std::round(maturity() * frequency_));
+    const auto grid = fixedPayGrid(maturity(), frequency_, dcc_);
 
     if (floating_) {
         // Floating leg PV = N * (1 - P(0,T)) via the floating-leg replication identity.
         // Spread payments are N * spread * tau at each payment date i*dt.
         double floatPV = notional_ * (1.0 - curve.discountFactor(maturity()));
-        for (int i = 1; i <= n; ++i)
-            floatPV += notional_ * spread_ * tau * curve.discountFactor(i * dt);
+        for (const auto& [t, tau] : grid)
+            floatPV += notional_ * spread_ * tau * curve.discountFactor(t);
         return floatPV;
     }
 
     // Fixed leg: N * K * tau at each payment date i*dt, plus notional at maturity.
     double fixedPV = 0.0;
-    for (int i = 1; i <= n; ++i)
-        fixedPV += notional_ * fixedRate_ * tau * curve.discountFactor(i * dt);
+    for (const auto& [t, tau] : grid)
+        fixedPV += notional_ * fixedRate_ * tau * curve.discountFactor(t);
     fixedPV += notional_ * curve.discountFactor(maturity());
     return fixedPV;
 }
@@ -203,12 +210,7 @@ double InterestRateSwap::parRate(double maturity, double frequency,
                                   const termstructure::YieldCurve& curve) {
     if (maturity <= 0.0 || frequency <= 0.0)
         throw std::invalid_argument("InterestRateSwap::parRate: invalid parameters");
-    double dt = 1.0 / frequency;
-    int nPayments = static_cast<int>(maturity * frequency);
-    double annuitySum = 0.0;
-    for (int i = 1; i <= nPayments; ++i)
-        annuitySum += dt * curve.discountFactor(i * dt);
-    return (1.0 - curve.discountFactor(maturity)) / annuitySum;
+    return (1.0 - curve.discountFactor(maturity)) / discountAnnuity(maturity, frequency, curve);
 }
 
 double InterestRateSwap::annuity(double maturity, double frequency,
