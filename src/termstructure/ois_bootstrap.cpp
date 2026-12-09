@@ -60,6 +60,10 @@ YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
         throw std::invalid_argument("bootstrapOis: quotes vector is empty");
     if (periodDays <= 0)
         throw std::invalid_argument("bootstrapOis: periodDays must be > 0");
+    if (accrualDcc == math::DayCountConvention::THIRTY_360 ||
+        accrualDcc == math::DayCountConvention::ACT_ACT_ISDA)
+        throw std::invalid_argument(
+            "bootstrapOis: 30/360 and ACT/ACT ISDA need calendar dates and are not supported");
     if (method == math::InterpolationMethod::LogLinear)
         throw std::invalid_argument(
             "bootstrapOis: LogLinear interpolation is not supported (it interpolates the log of the "

@@ -3,7 +3,6 @@
 #include <cctype>
 #include <algorithm>
 #include <string>
-#include <chrono>
 
 namespace qf::math {
 
@@ -36,8 +35,8 @@ double yearFraction(int actualDays, DayCountConvention dcc)
         // ACT/ACT ISDA splits the period by calendar year; a bare day count
         // does not say where 31 December falls.
         throw std::logic_error(
-            "yearFraction: ACT_ACT_ISDA requires calendar dates. "
-            "Use yearFraction(start, end, dcc) with std::chrono::year_month_day.");
+            "yearFraction: ACT_ACT_ISDA requires calendar dates (it splits the period "
+            "by calendar year); a day count alone cannot give it.");
     case DayCountConvention::THIRTY_360:
         // Exact 30/360 requires start and end calendar dates (year, month, day)
         // to apply the 30-day-per-month adjustment. Accepting only an actual day
@@ -48,28 +47,6 @@ double yearFraction(int actualDays, DayCountConvention dcc)
             "Use periodFraction(frequency, THIRTY_360) for uniform schedules.");
     }
     throw std::logic_error("yearFraction: unhandled DayCountConvention");
-}
-
-double yearFraction(std::chrono::year_month_day start, std::chrono::year_month_day end,
-                    DayCountConvention dcc)
-{
-    using namespace std::chrono;
-    const sys_days s{start}, e{end};
-    if (dcc != DayCountConvention::ACT_ACT_ISDA)
-        return yearFraction(static_cast<int>((e - s).count()), dcc);
-    if (e < s)
-        throw std::invalid_argument("yearFraction: end date precedes start date");
-    double total = 0.0;
-    for (year y = start.year(); y <= end.year(); ++y) {
-        const sys_days y0{y / January / 1};
-        const sys_days y1{(y + years{1}) / January / 1};
-        const sys_days lo = std::max(s, y0);
-        const sys_days hi = std::min(e, y1);
-        if (hi > lo)
-            total += static_cast<double>((hi - lo).count()) /
-                     static_cast<double>((y1 - y0).count());
-    }
-    return total;
 }
 
 DayCountConvention dayCountFromString(std::string_view s)

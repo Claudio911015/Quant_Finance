@@ -101,8 +101,8 @@ OisSwap::OisSwap(double notional, double fixedRate, int startDays, std::vector<i
         throw std::invalid_argument("OisSwap: accruedFactor must be positive");
     if (startDays_ >= 0 && accruedFactor_ != 1.0)
         throw std::invalid_argument("OisSwap: accruedFactor must be 1 when the period has not started");
-    if (dcc_ == math::DayCountConvention::THIRTY_360)
-        throw std::invalid_argument("OisSwap: 30/360 needs calendar dates and is not supported");
+    if (dcc_ == math::DayCountConvention::THIRTY_360 || dcc_ == math::DayCountConvention::ACT_ACT_ISDA)
+        throw std::invalid_argument("OisSwap: 30/360 and ACT/ACT ISDA need calendar dates and are not supported");
     maturityDays_ = payDays_.back();
     periodDays_   = payDays_.front() - startDays_;
 }

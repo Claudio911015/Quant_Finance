@@ -1,5 +1,4 @@
 #pragma once
-#include <chrono>
 #include <string_view>
 
 namespace qf::math {
@@ -33,23 +32,14 @@ enum class DayCountConvention {
 ///
 /// @note THIRTY_360 and ACT_ACT_ISDA need calendar dates (30-day-month
 ///       adjustment; split by calendar year) and throw std::logic_error here.
-///       Use the date overload for ACT_ACT_ISDA, or periodFraction() for
-///       uniform schedules.
+///       Use periodFraction() for uniform schedules. OisSwap, XccySwap and
+///       bootstrapOis reject both conventions up front.
 ///
 /// @param actualDays  Number of calendar days in the accrual period.
 /// @param dcc         ACT_360 or ACT_365.
 /// @return            Year fraction tau.
 /// @throws std::logic_error if dcc is THIRTY_360 or ACT_ACT_ISDA.
 double yearFraction(int actualDays, DayCountConvention dcc);
-
-/// @brief Year fraction between two calendar dates.
-///
-/// ACT_ACT_ISDA: sum over calendar years of (days of the period in that
-/// year) / (365 or 366). ACT_360 / ACT_365 use the actual day count;
-/// THIRTY_360 throws std::logic_error (not implemented for dates).
-/// @throws std::invalid_argument if end < start (ACT_ACT_ISDA).
-double yearFraction(std::chrono::year_month_day start, std::chrono::year_month_day end,
-                    DayCountConvention dcc);
 
 /// @brief Parse a day-count convention from its canonical string name.
 ///

@@ -100,6 +100,8 @@ TEST(OisBootstrap, LogLinearIsRejected) {
 TEST(OisBootstrap, InvalidInputsThrow) {
     EXPECT_THROW(bootstrapOis({}, kPeriod), std::invalid_argument);
     EXPECT_THROW(bootstrapOis(mixedQuotes(), 0), std::invalid_argument);
+    EXPECT_THROW(bootstrapOis(mixedQuotes(), kPeriod, qf::math::DayCountConvention::ACT_ACT_ISDA),
+                 std::invalid_argument);
     EXPECT_THROW(bootstrapOis(mixedQuotes(), -28), std::invalid_argument);
 
     std::vector<OisQuote> notIncreasing = mixedQuotes();

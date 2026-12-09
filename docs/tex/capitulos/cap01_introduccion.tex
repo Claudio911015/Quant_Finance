@@ -115,15 +115,15 @@ fracción de año de un periodo de $\Delta$ días es
 \begin{equation}\label{eq:cap01-bases}
   \yf{a}{b}=\begin{cases}
     \Delta(a,b)/360 & \text{ACT/360},\\
-    \Delta(a,b)/365 & \text{ACT/365},\\
-    \Delta(a,b)/N_y & \text{ACT/ACT ISDA},
+    \Delta(a,b)/365 & \text{ACT/365},
   \end{cases}
 \end{equation}
-con $N_y$ los días del año de referencia, que pasa quien llama (por omisión 365),
-implementada en \codigo{src/math/daycount.cpp}{yearFraction}. La base 30/360 \emph{no} se puede evaluar con un
-conteo de días: \texttt{yearFraction} lanza \texttt{std::logic\_error} y los constructores de
+implementada en \codigo{src/math/daycount.cpp}{yearFraction}. Las bases 30/360 y ACT/ACT ISDA \emph{no} se
+pueden evaluar con un conteo de días (la primera ajusta meses de 30 días; la segunda parte el periodo por año
+calendario): \texttt{yearFraction} lanza \texttt{std::logic\_error} y los constructores de
 \codigo{include/qf/instruments/ois_swap.hpp}{OisSwap} y de
-\codigo{include/qf/instruments/xccy_swap.hpp}{XccySwap} rechazan 30/360 con \texttt{std::invalid\_argument}.
+\codigo{include/qf/instruments/xccy_swap.hpp}{XccySwap}, y \texttt{bootstrapOis}, las rechazan con
+\texttt{std::invalid\_argument}.
 Los nombres se leen con \codigo{src/math/daycount.cpp}{dayCountFromString}.
 
 Para instrumentos que solo conocen la frecuencia de pago $f$ y no fechas (bono, cap/floor, swaption) la
@@ -442,7 +442,7 @@ a su viernes no está contrastada con datos publicados).
   \begin{itemize}
     \item \textbf{Datos.} El snapshot \texttt{MX-DEMO} es sintético; \texttt{MKT-LIVE} es mixto (curva SOFR aproximada, spot y volatilidades de SOFR y USDMXN de fuentes reales, el resto sintético). El detalle está en el capítulo~\ref{cap:datos}.
     \item \textbf{Fechas.} Días naturales, $T=\text{días}/365$, SOFR en periodos de 365 días y fechas de pago sin ajuste por días inhábiles. Los calendarios cubren 2020--2040 y solo rigen fijaciones, FIX y coberturas.
-    \item \textbf{Bases.} Sin 30/360 con conteo de días; ACT/ACT ISDA solo con los días del año que pasa quien llama. Cap/floor, swaption y bono usan periodos uniformes (no fechas reales).
+    \item \textbf{Bases.} Sin 30/360 ni ACT/ACT ISDA con conteo de días (se rechazan; no hay ACT/ACT con fechas). Cap/floor, swaption y bono usan periodos uniformes (no fechas reales).
     \item \textbf{Bono.} Periodos uniformes; la convención del M-Bono de 182 días queda fuera.
     \item \textbf{Renta variable.} La opción sobre acción aporta su PV pero cero al DV01, a los escenarios y al VaR, porque su valor no depende de las curvas ni del spot del snapshot (\codigo{desk/api/pricing/fx.py}{_equity_pv_mxn}).
     \item \textbf{Operaciones.} Se valúan a la fecha del snapshot; las terminadas se conservan (no se borran).

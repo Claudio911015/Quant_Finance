@@ -81,14 +81,6 @@ TEST(DayCount, YearFractionACTACTFromDaysThrows) {
     EXPECT_THROW(yearFraction(366, DayCountConvention::ACT_ACT_ISDA), std::logic_error);
 }
 
-TEST(DayCount, YearFractionACTACTDatesSplitByCalendarYear) {
-    using namespace std::chrono;
-    EXPECT_NEAR(yearFraction(2023y/7/1, 2024y/7/1, DayCountConvention::ACT_ACT_ISDA),
-                184.0 / 365.0 + 182.0 / 366.0, 1e-12);
-    EXPECT_NEAR(yearFraction(2024y/1/1, 2025y/1/1, DayCountConvention::ACT_ACT_ISDA), 1.0, 1e-12);
-    EXPECT_NEAR(yearFraction(2023y/1/1, 2024y/1/1, DayCountConvention::ACT_ACT_ISDA), 1.0, 1e-12);
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // dayCountFromString
 // ═══════════════════════════════════════════════════════════════════════════

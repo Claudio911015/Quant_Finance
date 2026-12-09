@@ -41,7 +41,7 @@ $\Ann_{\mathrm M}=\sum_i\tau_i\,P_{\cMXNcol}(e_i)$ es la anualidad de la pata en
 Ambas patas comparten el calendario $e_0<e_1<\dots<e_n$ con $e_1>0$ (el constructor rechaza fechas de pago
 vacías, no crecientes o que no empiezan después de $e_0$,
 \codigo{src/instruments/xccy_swap.cpp}{XccySwap::XccySwap}). El devengo es
-$\tau_i=(e_i-e_{i-1})/360$ (ACT/360; el constructor admite también ACT/365 y ACT/ACT, rechaza 30/360, y el
+$\tau_i=(e_i-e_{i-1})/360$ (ACT/360; el constructor admite también ACT/365, rechaza 30/360 y ACT/ACT ISDA, y el
 backend siempre usa ACT/360; \codigo{src/instruments/xccy_swap.cpp}{buildPeriods}). Un factor de descuento a
 un día $e\le0$ vale $1$: la fecha de valuación no se descuenta y un periodo que empezó antes se proyecta desde
 ella (\codigo{src/instruments/xccy_swap.cpp}{discountAt}). El tiempo de cada curva es $e/365$, como en el
