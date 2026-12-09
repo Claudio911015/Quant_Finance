@@ -149,16 +149,27 @@ TEST(Bootstrap, SwapParRatesRecovered) {
         {3.00, 0.050, Inst::Swap, 2.0},
         {5.00, 0.052, Inst::Swap, 2.0},
     };
-    auto curve = bootstrap(instruments);
+    auto curve = bootstrap(instruments, InterpolationMethod::Linear);
 
     for (const auto& inst : instruments) {
         if (inst.type == Inst::Swap) {
             double recovered = qf::instruments::InterestRateSwap::parRate(
                 inst.maturity, inst.frequency, curve);
-            EXPECT_NEAR(recovered, inst.rate, 5e-4)
+            EXPECT_NEAR(recovered, inst.rate, 1e-10)
                 << "Par rate mismatch at T=" << inst.maturity;
         }
     }
+}
+
+TEST(Bootstrap, LogLinearIsRejected) {
+    std::vector<Inst> instruments = {
+        {0.50, 0.040, Inst::Deposit, 0},
+        {1.00, 0.045, Inst::Deposit, 0},
+        {2.00, 0.048, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(instruments, InterpolationMethod::LogLinear), std::invalid_argument);
+    EXPECT_NO_THROW(bootstrap(instruments, InterpolationMethod::Linear));
+    EXPECT_NO_THROW(bootstrap(instruments, InterpolationMethod::CubicSpline));
 }
 
 TEST(Bootstrap, FlatInputGivesFlatCurve) {
