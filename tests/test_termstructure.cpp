@@ -149,13 +149,13 @@ TEST(Bootstrap, SwapParRatesRecovered) {
         {3.00, 0.050, Inst::Swap, 2.0},
         {5.00, 0.052, Inst::Swap, 2.0},
     };
-    auto curve = bootstrap(instruments);
+    auto curve = bootstrap(instruments, InterpolationMethod::Linear);
 
     for (const auto& inst : instruments) {
         if (inst.type == Inst::Swap) {
             double recovered = qf::instruments::InterestRateSwap::parRate(
                 inst.maturity, inst.frequency, curve);
-            EXPECT_NEAR(recovered, inst.rate, 5e-4)
+            EXPECT_NEAR(recovered, inst.rate, 1e-10)
                 << "Par rate mismatch at T=" << inst.maturity;
         }
     }
