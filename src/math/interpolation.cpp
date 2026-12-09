@@ -16,10 +16,15 @@ Interpolator::Interpolator(std::vector<double> x, std::vector<double> y,
         if (x_[i] <= x_[i-1])
             throw std::invalid_argument("Interpolator: x must be strictly increasing");
 
-    // Log-linear: store log(y) internally, exponentiate on output
-    if (method_ == InterpolationMethod::LogLinear)
+    // Log-linear: store log(y) internally, exponentiate on output.
+    // log(y) is only finite for y > 0; anything else would be stored as -inf/NaN silently.
+    if (method_ == InterpolationMethod::LogLinear) {
+        for (double v : y_)
+            if (!(std::isfinite(v) && v > 0.0))
+                throw std::invalid_argument("Interpolator: LogLinear requires finite y > 0");
         for (auto& v : y_)
             v = std::log(v);
+    }
 
     // Cubic spline: compute second derivatives via Thomas algorithm (natural BC)
     if (method_ == InterpolationMethod::CubicSpline) {
@@ -65,6 +70,11 @@ Interpolator::Interpolator(std::vector<double> x, std::vector<double> y,
 
 double Interpolator::operator()(double x) const
 {
+    // NaN fails every comparison below, so lower_bound would return begin() and the
+    // index would wrap to SIZE_MAX: reject it before it reaches the search.
+    if (std::isnan(x))
+        throw std::invalid_argument("Interpolator: x is NaN");
+
     if (x <= x_.front()) return (method_ == InterpolationMethod::LogLinear) ? std::exp(y_.front()) : y_.front();
     if (x >= x_.back())  return (method_ == InterpolationMethod::LogLinear) ? std::exp(y_.back())  : y_.back();
 
