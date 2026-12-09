@@ -7,7 +7,6 @@
 #include <qf/termstructure/yieldcurve.hpp>
 #include <stdexcept>
 #include <cmath>
-#include <chrono>
 
 using namespace qf::math;
 using namespace qf::instruments;
