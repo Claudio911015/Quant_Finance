@@ -48,16 +48,15 @@ static double discountAnnuity(double maturity, double frequency,
 
 /// @brief Floating-leg projection grid: regular dt-spaced dates plus an exact-maturity end.
 ///
-/// Returns the payment times {dt, 2dt, …, ⌊mat·freq⌋·dt} and, when the regular grid stops
-/// short of @p maturity (a fractional maturity), a final (stub) date placed exactly at
-/// @p maturity. Placing the last date at @p maturity is what makes the dual-curve floating
+/// Delegates to fixedPayGrid: the payment times {dt, 2dt, …, n·dt} with n = ⌊mat·freq + 1e-9⌋
+/// and, when the regular grid stops short of @p maturity (a fractional maturity), a final
+/// (stub) date placed exactly at @p maturity. Placing the last date at @p maturity is what makes the dual-curve floating
 /// sum telescope back to the single-curve replication identity `N·(1 − P(0, maturity))`
 /// when projection == discount: with identical curves,
 ///   Σ (P(t_{i-1}) − P(t_i)) = 1 − P(t_last) = 1 − P(maturity).
 /// The dual `npv` floating loop and the dual `parRate` numerator MUST share this grid so
 /// that (a) they agree with the single-curve path to ~1e-13 on identical curves and
-/// (b) a swap struck at the dual par rate has zero dual NPV — neither holds if one path
-/// truncates (⌊·⌋) while the other rounds. See swap.cpp review notes.
+/// (b) a swap struck at the dual par rate has zero dual NPV.
 static std::vector<double> projectionPayTimes(double maturity, double frequency)
 {
     std::vector<double> times;

@@ -770,7 +770,7 @@ comparación contra la forma cerrada mostró que el sesgado es el \emph{calculad
 $\hwtheta$ deriva numéricamente el forward de una curva lineal por tramos y su esquema de Euler infla la varianza, de modo
 que la tasa corta media simulada queda por encima de la del modelo y con ella la exposición del pagador.
 La tabla~\ref{tab:cap14-sesgo} reproduce la medición (swap pagador de $10^{8}$ a 5 años con pagos cada 28 días,
-intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago; cada motor valúa el swap a su propia tasa par;
+intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago del swap del motor nuevo (cada 28 días hasta el día 1820; el de \texttt{CVACalculator}, a 28/365 sobre 5 años, tiene 66 pagos: esos 65 más el corto en 5.0); cada motor valúa el swap a su propia tasa par;
 el motor nuevo es la media de 10 motores de 500 trayectorias con su error estándar entre lotes, \texttt{CVACalculator} usa
 5000 trayectorias; el exacto es la integral unidimensional de la sección anterior sobre $x(t)\sim N(m,y)$, por trapecio, del swap del motor nuevo).
 \begin{table}[ht]
