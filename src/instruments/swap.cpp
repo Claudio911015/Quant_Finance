@@ -103,9 +103,11 @@ double Leg::calculatePV(const core::MarketEnvironment& env) const
     int    n   = static_cast<int>(std::round(maturity() * frequency_));
 
     if (floating_) {
-        // Floating leg PV = N * (1 - P(0,T)) via the floating-leg replication identity.
-        // Spread payments are N * spread * tau at each payment date i*dt.
-        double floatPV = notional_ * (1.0 - curve.discountFactor(maturity()));
+        // Floating leg PV on the same basis as the fixed leg (principal included):
+        // N*(1 - P(0,T)) via the replication identity, plus N*P(0,T) for the notional
+        // repayment, i.e. N. Spread payments are N * spread * tau at each date i*dt.
+        double floatPV = notional_ * (1.0 - curve.discountFactor(maturity()))
+                       + notional_ * curve.discountFactor(maturity());
         for (int i = 1; i <= n; ++i)
             floatPV += notional_ * spread_ * tau * curve.discountFactor(i * dt);
         return floatPV;

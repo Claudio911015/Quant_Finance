@@ -109,7 +109,8 @@ public:
     }
 
     double npv(const core::MarketEnvironment& env) const {
-        return payLeg_.pv(env) - receiveLeg_.pv(env);
+        // Value to the holder: receive − pay. Both legs include principal (same basis).
+        return receiveLeg_.pv(env) - payLeg_.pv(env);
     }
 
     /// Legacy overload for backward-compat
