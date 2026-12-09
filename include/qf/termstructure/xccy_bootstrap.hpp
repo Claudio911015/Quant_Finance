@@ -36,9 +36,9 @@ struct XccyBasisQuote {
 /// With zero points on parity and a zero basis the result equals the MXN projection curve; a
 /// negative basis lifts the MXN discount factors above it. Every quote reprices exactly with
 /// Linear (a local method); with CubicSpline a later pillar can move earlier segments, so earlier
-/// quotes reprice only approximately. LogLinear is not usable: Interpolator applies it to the log
-/// of the zero rate, which is NaN for non-positive rates, and the solve fails with
-/// std::runtime_error.
+/// quotes reprice only approximately. LogLinear is rejected: Interpolator applies it to the log
+/// of the zero rate, which is NaN for non-positive rates, so the call throws std::invalid_argument
+/// before any pillar is built.
 ///
 /// @param forwards       Forward quotes sorted by strictly increasing `days`, all > 0 (may be empty).
 /// @param basis          Basis quotes sorted by strictly increasing `days`, all > 0 (may be empty); the
@@ -53,7 +53,8 @@ struct XccyBasisQuote {
 /// @throws std::invalid_argument if forwards and basis together have fewer than two quotes, `days`
 ///         is not strictly increasing and positive within each list, the first basis `days` is not
 ///         after the last forward `days`, @p spot is not positive and finite, a quoted spread is not
-///         finite, spot + points is not positive and finite, or @p periodDays <= 0.
+///         finite, spot + points is not positive and finite, @p periodDays <= 0, or @p method is
+///         LogLinear.
 /// @throws std::runtime_error    if a pillar cannot be solved (non-positive discount factor or no
 ///         root in the search range).
 YieldCurve bootstrapXccyDiscount(const std::vector<FxForwardQuote>& forwards,
