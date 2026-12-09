@@ -19,7 +19,12 @@ struct BootstrapInstrument {
 // is solved (Brent) on a curve built with the same `method` as the result, so the
 // swap prices at par on that curve. Every swap reprices exactly with Linear (a
 // local method). With CubicSpline a later pillar can move earlier segments, so
-// earlier swaps reprice only approximately.
+// earlier swaps reprice only approximately. LogLinear is rejected: Interpolator
+// applies it to the log of the zero rate (NaN for non-positive rates), so the
+// solve would silently return a curve that does not reprice.
+// @throws std::invalid_argument if `instruments` is empty, not sorted by strictly
+//         increasing maturity, or `method` is LogLinear.
+// @throws std::runtime_error if a swap pillar has no root in the search range.
 YieldCurve bootstrap(const std::vector<BootstrapInstrument>& instruments,
                      math::InterpolationMethod method = math::InterpolationMethod::CubicSpline);
 

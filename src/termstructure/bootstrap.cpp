@@ -19,6 +19,11 @@ YieldCurve bootstrap(const std::vector<BootstrapInstrument>& instruments,
     if (instruments.empty())
         throw std::invalid_argument("bootstrap: instruments vector is empty");
 
+    if (method == math::InterpolationMethod::LogLinear)
+        throw std::invalid_argument(
+            "bootstrap: LogLinear interpolation is not supported (it interpolates the log of the "
+            "zero rate, so the swaps would not reprice); use Linear or CubicSpline");
+
     // Verify sorted by maturity
     for (std::size_t i = 1; i < instruments.size(); ++i)
         if (instruments[i].maturity <= instruments[i - 1].maturity)

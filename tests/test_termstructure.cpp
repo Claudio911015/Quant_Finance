@@ -161,6 +161,17 @@ TEST(Bootstrap, SwapParRatesRecovered) {
     }
 }
 
+TEST(Bootstrap, LogLinearIsRejected) {
+    std::vector<Inst> instruments = {
+        {0.50, 0.040, Inst::Deposit, 0},
+        {1.00, 0.045, Inst::Deposit, 0},
+        {2.00, 0.048, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(instruments, InterpolationMethod::LogLinear), std::invalid_argument);
+    EXPECT_NO_THROW(bootstrap(instruments, InterpolationMethod::Linear));
+    EXPECT_NO_THROW(bootstrap(instruments, InterpolationMethod::CubicSpline));
+}
+
 TEST(Bootstrap, FlatInputGivesFlatCurve) {
     double r = 0.05;
     std::vector<Inst> instruments = {
