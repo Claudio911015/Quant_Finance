@@ -28,25 +28,18 @@ enum class DayCountConvention {
 /// @return           Accrual fraction τ in years.
 [[nodiscard]] double periodFraction(double frequency, DayCountConvention dcc);
 
-/// @brief Year fraction from actual calendar-day counts.
+/// @brief Year fraction from an actual calendar-day count.
 ///
-/// Use this overload when you have real start/end dates and know the
-/// actual number of calendar days in the accrual period.
-///
-/// For ACT_ACT_ISDA pass the actual days in the relevant calendar year
-/// (365 or 366) as @p daysInYear. For all other conventions it is ignored.
-///
-/// @note THIRTY_360 requires calendar dates (year/month/day) for the
-///       30-day-per-month adjustment. Calling this overload with THIRTY_360
-///       throws std::logic_error. Use periodFraction() for uniform schedules.
+/// @note THIRTY_360 and ACT_ACT_ISDA need calendar dates (30-day-month
+///       adjustment; split by calendar year) and throw std::logic_error here.
+///       Use periodFraction() for uniform schedules. OisSwap, XccySwap and
+///       bootstrapOis reject both conventions up front.
 ///
 /// @param actualDays  Number of calendar days in the accrual period.
-/// @param dcc         Day-count convention (THIRTY_360 not supported here).
-/// @param daysInYear  Days in the reference year (default 365; only used by ACT_ACT_ISDA).
-/// @return            Year fraction τ.
-/// @throws std::invalid_argument if daysInYear <= 0 (ACT_ACT_ISDA only).
-/// @throws std::logic_error if dcc == THIRTY_360.
-double yearFraction(int actualDays, DayCountConvention dcc, int daysInYear = 365);
+/// @param dcc         ACT_360 or ACT_365.
+/// @return            Year fraction tau.
+/// @throws std::logic_error if dcc is THIRTY_360 or ACT_ACT_ISDA.
+double yearFraction(int actualDays, DayCountConvention dcc);
 
 /// @brief Parse a day-count convention from its canonical string name.
 ///
