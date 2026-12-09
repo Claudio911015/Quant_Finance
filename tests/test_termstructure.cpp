@@ -215,6 +215,51 @@ TEST(Bootstrap, UnsortedInstrumentsThrows) {
     EXPECT_THROW(bootstrap(unsorted), std::invalid_argument);
 }
 
+TEST(Bootstrap, SwapAsFirstInstrumentThrows) {
+    // A swap with no earlier pillar cannot be stripped: rejected, not solved on a guessed curve.
+    std::vector<Inst> swapFirst = {
+        {2.00, 0.05, Inst::Swap, 2.0},
+        {3.00, 0.05, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(swapFirst), std::invalid_argument);
+}
+
+TEST(Bootstrap, NonPositiveSwapFrequencyThrows) {
+    std::vector<Inst> zeroFreq = {
+        {0.50, 0.04, Inst::Deposit, 0},
+        {2.00, 0.05, Inst::Swap, 0.0},
+    };
+    std::vector<Inst> negFreq = {
+        {0.50, 0.04, Inst::Deposit, 0},
+        {2.00, 0.05, Inst::Swap, -2.0},
+    };
+    EXPECT_THROW(bootstrap(zeroFreq), std::invalid_argument);
+    EXPECT_THROW(bootstrap(negFreq), std::invalid_argument);
+}
+
+TEST(Bootstrap, SwapMaturityOffPaymentGridThrows) {
+    // T = 1.25 with semi-annual payments is 2.5 periods: not on the 1/freq grid.
+    std::vector<Inst> offGrid = {
+        {0.50, 0.04, Inst::Deposit, 0},
+        {1.25, 0.05, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(offGrid), std::invalid_argument);
+}
+
+TEST(Bootstrap, NonPositiveOrNonFiniteInputThrows) {
+    // Two pillars are needed so the interpolator does not reject the input first.
+    std::vector<Inst> zeroMaturity = {
+        {0.00, 0.04, Inst::Deposit, 0},
+        {1.00, 0.05, Inst::Deposit, 0},
+    };
+    std::vector<Inst> nanRate = {
+        {0.50, std::nan(""), Inst::Deposit, 0},
+        {1.00, 0.05, Inst::Deposit, 0},
+    };
+    EXPECT_THROW(bootstrap(zeroMaturity), std::invalid_argument);
+    EXPECT_THROW(bootstrap(nanRate), std::invalid_argument);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Pillar access + bump construction (P2a)
 // ═══════════════════════════════════════════════════════════════════════════
