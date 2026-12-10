@@ -146,9 +146,9 @@ double InterestRateSwap::annuity(const core::MarketEnvironment& env) const {
 }
 
 double InterestRateSwap::npv(const core::MarketEnvironment& env) const {
-    // Leg::calculatePV for fixed includes the notional repayment while floating
-    // uses the replication identity N*(1-P(T)) which excludes it — they cannot
-    // be subtracted directly.  Instead we compute coupon streams only:
+    // Computed from coupon streams only (principals cancel), because this method must
+    // honour Payer/Receiver and support dual-curve (projection vs discount) pricing,
+    // which the single-curve leg difference in Swap::npv does not:
     //   float (no notional) = N * (1 - P(0,T))           [replication identity]
     //   fixed (no notional) = N * K * discountAnnuity(...)
     // The DCC is read from the payLeg so npv honours the convention stored there.
