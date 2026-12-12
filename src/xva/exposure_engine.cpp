@@ -786,7 +786,9 @@ double paidFlowsDeflated(const CompiledSet& set, int d, const PathData<double>& 
                 total += convert(L.floatSign * L.notional * (factor - 1.0)
                                  + L.rateSign * L.notional * L.rate * per.tau, per.payDay);
             }
-            if (L.initEx && L.startDays > 0 && L.startDays <= d)
+            // The initial exchange is in V(0) when it is dated today (unpaid(.., 0)); here it counts as paid
+            // from day 0 on, so the flow dated today is included for d > 0 and not for d = 0 (no double count).
+            if (L.initEx && L.startDays >= 0 && !unpaid(L.startDays, d))
                 total += convert(L.exSign * (-L.notional), L.startDays);
             if (L.finalEx && L.periods.back().payDay <= d)
                 total += convert(L.exSign * L.notional, L.periods.back().payDay);
