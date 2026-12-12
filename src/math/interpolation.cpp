@@ -69,8 +69,6 @@ Interpolator::Interpolator(std::vector<double> x, std::vector<double> y,
 
 double Interpolator::operator()(double x) const
 {
-    // NaN fails every comparison below, so lower_bound would return begin() and the
-    // index would wrap to SIZE_MAX: reject it before it reaches the search.
     if (std::isnan(x))
         throw std::invalid_argument("Interpolator: x is NaN");
 
