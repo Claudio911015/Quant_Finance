@@ -1048,14 +1048,11 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
     //    and runs its floating leg to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in
     //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 14 %
     //    (flat curve) and 17 % (sloped curve): a different swap, not a different model.
-    //  * Flat 7 % curve. On a sloped curve CVACalculator drifts: its theta(t) takes a finite-difference
-    //    derivative of the forward curve (piecewise linear zero rates), and its mean short rate ends up
-    //    4.6 bp above the Hull-White mean at 2.2 years and 11 bp at 4.4 years (20000 paths), which
-    //    inflates payer exposure. The new engine is exact there (next test), so on the sloped test
-    //    curve the two differ by 6.5 % (engine 59 807 +- 645, CVACalculator 63 952, exact 59 595): R2(d)
-    //    as worded is not met on it, and the cause is the old engine.
-    // On the flat curve CVACalculator is still 3.5 % above the exact CVA (Euler steps overstate its
-    // variance by ~1-2 %), so the margin against the 5 % criterion is thin by nature of the old engine.
+    //  * Flat 7 % curve, as written before T-0130, when HullWhite::simulate differentiated the forward curve
+    //    and drifted on a sloped one (CVACalculator 63 952 then, 61 685 now; exact 59 595). The 14 % and 17 %
+    //    above were also measured before that fix.
+    // CVACalculator is 3.5 % above the exact CVA of the engine's swap on the flat and on the sloped curve.
+    // The two swaps differ; how much of the gap comes from that has not been isolated.
     const YieldCurve flat = flatTiieCurve(0.07);
     const double engineRate = oisParRate(flat, freshPayDays());
     const double legacyRate = qf::instruments::InterestRateSwap::parRate(5.0, 365.0 / 28.0, flat);

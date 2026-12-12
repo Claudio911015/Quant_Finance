@@ -394,11 +394,11 @@ describe('MethodologyScreen', () => {
       expect(xvaRow('XVA incremental')).toContain('mismas trayectorias');
     });
 
-    it('declara que el CVACalculator anterior quedó fuera de uso por un sesgo medido', () => {
+    it('declara que el CVACalculator anterior quedó fuera de uso y su diferencia medida', () => {
       renderScreen();
       expect(xvaRow('Motor anterior retirado')).toContain('CVACalculator');
-      expect(xvaRow('Motor anterior retirado')).toContain('+7 %');
-      expect(xvaRow('Motor anterior retirado')).toContain('curva con pendiente');
+      expect(xvaRow('Motor anterior retirado')).toContain('+3.5 %');
+      expect(xvaRow('Motor anterior retirado')).toContain('con pendiente');
     });
 
     it('declara que las curvas de crédito son sintéticas y su método', () => {

@@ -78,30 +78,30 @@ directamente $\DF{c}{T}$ e ignora $r_t$. Lanza error si $T\le t$.
 
 \subsection{Simulación de la tasa corta}\label{sec:cap05-simulacion}
 
-La deriva $\hwtheta$ se obtiene numéricamente de la curva:
-\begin{equation}\label{eq:cap05-theta}
-  \theta(t) \approx \frac{\partial f(0,t)}{\partial t} + \hwa\, f(0,t)
-  + \frac{\hwsig^{2}}{2\hwa}\bigl(1-e^{-2\hwa t}\bigr),
+La simulación no calcula $\hwtheta$: usa la descomposición $r(t)=x(t)+\alpha(t)$ de
+\citet[ec.~(3.36)--(3.38)]{brigo2006},
+\begin{equation}\label{eq:cap05-alpha}
+  \alpha(t) = f(0,t) + \tfrac12\bigl(\hwsig\,B(t)\bigr)^{2}
+  = f(0,t) + \frac{\hwsig^{2}}{2\hwa^{2}}\bigl(1-e^{-\hwa t}\bigr)^{2},
 \end{equation}
-con $\partial f/\partial t$ como la diferencia de dos tasas forward continuas de la curva, sobre las ventanas
-de $10^{-5}$ años anterior y posterior a $t$, dividida entre $10^{-5}$ (cero si $t\le10^{-5}$), y $f(0,t)$ como
-la forward sobre $[t,t+10^{-4}]$; es la función privada \codigo{src/models/hullwhite.cpp}{HullWhite::theta}. La trayectoria
-sale de un esquema de Euler en pasos $\Delta=T/\text{pasos}$,
-\begin{equation}\label{eq:cap05-euler}
-  r_{k+1} = r_k + \bigl(\theta(t_k)-\hwa\, r_k\bigr)\Delta + \hwsig\sqrt{\Delta}\,Z_k,\qquad r_0=\zr{c}{10^{-4}},
+con $x$ un proceso de Ornstein--Uhlenbeck, $dx=-\hwa\,x\,dt+\hwsig\,dW$, $x(0)=0$ (no es la $x$ de la
+swaption). En la malla $t_k=k\Delta$, $\Delta=T/\text{pasos}$, se usa su transición gaussiana exacta,
+\begin{equation}\label{eq:cap05-transicion}
+  x_{k+1} = e^{-\hwa\Delta}x_k + \hwsig\sqrt{\frac{1-e^{-2\hwa\Delta}}{2\hwa}}\,Z_k,\qquad
+  r_k = x_k + \alpha(t_k),
 \end{equation}
 con $Z_k\sim N(0,1)$ de \texttt{std::normal\_distribution} sobre \texttt{std::mt19937\_64} sembrado con
-\texttt{seed} (por omisión 42); es \codigo{src/models/hullwhite.cpp}{HullWhite::simulate}. Esta simulación
-solo la usan el calculador de CVA anterior y \texttt{simulateExposure}, que el desk ya no llama; el motor de
-XVA actual no la instancia (capítulo~\ref{cap:xva}).
+\texttt{seed} (por omisión 42); es \codigo{src/models/hullwhite.cpp}{HullWhite::simulate}. $f(0,t)$ es la tasa
+forward continua de la curva sobre $[t,t+10^{-5}]$, incluido $t=0$. Esta simulación solo la usan el calculador
+de CVA anterior y \texttt{simulateExposure}, que el desk ya no llama; el motor de XVA actual no la instancia
+(capítulo~\ref{cap:xva}).
 
 \begin{diferencia}
-  En \citet{hull1990} (y en \citealp[cap.~3]{brigo2006}) $\hwtheta$
-  se obtiene de forma analítica y el modelo reproduce la curva inicial exactamente. Aquí la curva se
-  reproduce por construcción solo en el precio del cupón cero (ecuación~\eqref{eq:cap05-ajuste}), mientras
-  que $\hwtheta$ es una aproximación por diferencias finitas y el esquema de Euler~\eqref{eq:cap05-euler} no
-  garantiza que el valor esperado de las trayectorias descontadas reproduzca la curva. El cap/floor y la
-  swaption no usan $\hwtheta$ ni la simulación.
+  Frente a \citet[cap.~3]{brigo2006}: $f(0,t)$ no es la derivada analítica de $-\ln P(0,t)$ sino una diferencia
+  hacia adelante de $10^{-5}$ años. Donde la forward de la curva salta (en los pilares con interpolación lineal;
+  en el primero y el último con la spline) se toma el valor de la derecha, y un $t$ a menos de $10^{-5}$ años
+  antes del pilar recibe un promedio de ambos lados. $\alpha$ salta ahí lo mismo que la forward. La trayectoria
+  no acumula $\int r\,dt$. El cap/floor y la swaption no usan la simulación.
 \end{diferencia}
 
 \subsection{Opción europea sobre un bono cupón cero}\label{sec:cap05-opcion-bono}
@@ -392,10 +392,38 @@ fecha de valuación), con fronteras desde $12/365$ hasta $264/365$ años. El cap
 (ambos con tolerancia absoluta $10^{-4}$); el script comprueba además que el envejecido es la suma de los
 nueve caplets calculados con la ecuación~\eqref{eq:cap05-caplet}.
 
+\subsection{Media de la tasa corta simulada}
+
+Curva lineal en tasa cero con pilares $0.5$, $1$, $2$, $5$ y $10$ años al $3$, $3.5$, $4$, $4.5$ y $5\,\%$,
+$\hwa=0.1$, $\hwsig=0.015$, $T=1$, $252$ pasos y $20\,000$ trayectorias (semillas $1,\dots,20000$). Brigo y
+Mercurio no publican cifras para este cálculo: la referencia externa es QuantLib
+(\texttt{HullWhiteProcess::expectation}, curva \texttt{ZeroCurve} con Actual/360). La columna $\alpha$ es el
+recálculo de la ecuación~\eqref{eq:cap05-alpha} con la forward analítica $\zr{c}{t}+t\,\partial_t\zr{c}{t^+}$.
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+$t$ (años) & $\alpha(t)$ & Media simulada & QuantLib \\
+\midrule
+$0.25$ & \verif{cap05-sim-alpha-025}{0.0300069} & \verif{cap05-sim-media-025}{0.0299493} & \verif{cap05-sim-ql-025}{0.0300069} \\
+$0.5$ (pilar) & \verif{cap05-sim-alpha-050}{0.0350268} & \verif{cap05-sim-media-050}{0.0349703} & \verif{cap05-sim-ql-050}{0.0325270} \\
+$0.75$ & \verif{cap05-sim-alpha-075}{0.0400587} & \verif{cap05-sim-media-075}{0.0399240} & \verif{cap05-sim-ql-075}{0.0400587} \\
+$1$ (pilar) & \verif{cap05-sim-alpha-100}{0.0401019} & \verif{cap05-sim-media-100}{0.0399693} & \verif{cap05-sim-ql-100}{0.0426018} \\
+\bottomrule
+\end{tabular}
+\caption{Media de $r(t)$. Tolerancias: media simulada a menos de $4$ errores estándar de $\alpha$ (el error
+estándar va de $0.5$ a $1.0~\pb$); QuantLib a menos de $10^{-7}$ de $\alpha$ fuera de los pilares.}\label{tab:cap05-simulacion}
+\end{table}
+En los pilares QuantLib no coincide porque su forward instantánea es una diferencia centrada: promedia los dos
+lados del salto ($3.25\,\%$ en $t=0.5$ frente a $3.5\,\%$ por la derecha; $4.25\,\%$ en $t=1$ frente a $4\,\%$).
+
 % -------------------------------------------------------------------------------------------------
 \section{Validación}\label{sec:cap05-validacion}
 
 \begin{itemize}
+  \item Pruebas de C++ de la simulación: sin saltos al pisar un pilar
+        (\codigo{tests/test_models.cpp}{NoJumpWhenAStepFallsOnAPillar}) y media igual a $\alpha(t)$
+        (\codigo{tests/test_models.cpp}{MeanShortRateIsAlphaAtPillars}).
   \item Pruebas de C++ del cap/floor (paridad cap-floor en curva plana e inclinada, monotonía en $\hwsig$,
         strike y plazo, calendario explícito igual al regular, doble curva igual a la suma de caplets por el
         cociente de factores): \codigo{tests/test_capfloor.cpp}{irsNPV}.
@@ -441,8 +469,8 @@ nueve caplets calculados con la ecuación~\eqref{eq:cap05-caplet}.
     \item El primer caplet de un cap no envejecido vale su intrínseco calculado con la forward de la curva:
           ningún caplet usa una fijación publicada. Al envejecer, el caplet ya fijado sale del PV y no se
           liquida (Metodología, «Bono y cap/floor envejecidos»).
-    \item $\hwtheta$ se aproxima con diferencias finitas y la simulación es un esquema de Euler sin garantía de
-          reproducir la curva; solo importa para el calculador de CVA anterior, que el desk ya no llama, y no para los precios de este capítulo.
+    \item La simulación entrega solo la tasa corta en la malla, con $f(0,t)$ por la derecha en los pilares; solo
+          importa para el calculador de CVA anterior, que el desk ya no llama, y no para los precios de este capítulo.
     \item $\hwa>0$, $\hwsig>0$, nocional y strike positivos; el constructor lanza excepción en caso contrario.
     \item La gráfica de payoff de la swaption en la interfaz es de presentación: se calcula en el navegador
           (\codigo{desk/ui/src/screens/pricers/PricerChart.tsx}{swaptionPayoffSeries}) con una anualidad aproximada,

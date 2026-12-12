@@ -51,7 +51,7 @@ internas (`eq:capNN-…`, `sec:capNN-…`, `tab:capNN-…`) o estas etiquetas fi
   de cadenas literales y están listados en el encabezado del archivo.
 - Python para las verificaciones: el del backend, `/home/claudio/anaconda3/bin/python` (3.8), con `qfpy`
   compilado en `build/src/` (no se recompila desde aquí). Los scripts usan solo la stdlib y el código del
-  proyecto, salvo el del capítulo 15 (`cap15_exoticos_fx.py`), que además importa `numpy` y `QuantLib` del Python del backend. El del capítulo 16 (`cap16_xva_aad.py`) necesita `qfxva` compilado con XAD (`QF_WITH_XAD`, activo por omisión; con la opción en `OFF` el script termina con un mensaje claro) y reutiliza la forma cerrada y las curvas planas de `cap14_xva.py`; tarda de 30 a 50 s según la carga de la máquina.
+  proyecto, salvo el del capítulo 15 (`cap15_exoticos_fx.py`), que además importa `numpy` y `QuantLib` del Python del backend, y el del capítulo 5, que importa `QuantLib`. El del capítulo 16 (`cap16_xva_aad.py`) necesita `qfxva` compilado con XAD (`QF_WITH_XAD`, activo por omisión; con la opción en `OFF` el script termina con un mensaje claro) y reutiliza la forma cerrada y las curvas planas de `cap14_xva.py`; tarda de 30 a 50 s según la carga de la máquina.
 
 ## Compilar
 
