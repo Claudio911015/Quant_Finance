@@ -228,7 +228,40 @@ covarianza constante
 con $g(i)$ el browniano que maneja a $Z_i$ y $\rho_{gg}=1$. La integral de los núcleos es analítica
 (\codigo{src/xva/exposure_engine.cpp}{kernelIntegral}); la matriz se arma en
 \codigo{src/xva/exposure_engine.cpp}{stepCovariance} y se factoriza una sola vez con una Cholesky que acepta
-pivotes cero (\codigo{src/xva/exposure_engine.cpp}{choleskySemidefinite}). Con ello la cuenta bancaria y el tipo de
+pivotes cero (\codigo{src/xva/exposure_engine.cpp}{choleskySemidefinite}).
+
+\emph{Reversión a la media pequeña.} Las formas cerradas de $M_c$ y de las integrales con el núcleo
+$k_v=(1-e^{-au})/a$ restan términos mucho mayores que el resultado, con error relativo $\sim\varepsilon/(at)^{2}$
+($\varepsilon$: precisión de máquina). Por eso, si $z=a_ct<5\times10^{-5}$,
+\codigo{src/xva/exposure_engine.cpp}{ouMoments} usa la serie de Taylor de \eqref{eq:cap14-momentos}
+\begin{equation}\label{eq:cap14-serie}
+  M_c(t)\simeq\sigma_c^{2}t^{3}\Bigl(\frac16-\frac z8+\frac{7z^{2}}{120}\Bigr)+\mu_c t^{2}\Bigl(\frac12-\frac z6+\frac{z^{2}}{24}\Bigr),
+\end{equation}
+y, si en \eqref{eq:cap14-covarianza} algún núcleo $k_v$ tiene $a\Delta<5\times10^{-5}$ y las reversiones de los dos
+núcleos cumplen $(a_i+a_j)\Delta<0.1$, \codigo{src/xva/exposure_engine.cpp}{kernelIntegral} integra por
+Gauss--Legendre de tres puntos (nodos $\Delta/2$ y $\Delta(1\pm\sqrt{3/5})/2$, pesos $5\Delta/18$, $8\Delta/18$,
+$5\Delta/18$). El umbral queda por debajo de $0.03/365$: con $a_c\geq0.03$ se evalúan las formas cerradas en todas las
+fechas $t>0$. La tabla~\ref{tab:cap14-reversion} da los límites $a\to0$ contra los que se comprueba, con
+$a_c=10^{-6}$, $t=\Delta=1/365$ y tolerancia relativa $10^{-6}$ (no hay cifra publicada ni función equivalente en
+QuantLib: el oráculo es analítico), en
+\codigo{tests/test_ExposureEngine.cpp}{OuMomentsKeepPrecisionWithSmallMeanReversion} y
+\codigo{tests/test_ExposureEngine.cpp}{StepCovarianceKeepsPrecisionWithSmallMeanReversion}.
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Cantidad & Límite $a\to0$ \\
+    \midrule
+    $M_c(t)$ con $\mu_c=0$ & $\sigma_c^{2}t^{3}/6$ \\
+    $M_c(t)$ con $\sigma_c=0$ & $\mu_c t^{2}/2$ \\
+    $\int k_v k_v$ & $\Delta^{3}/3$ \\
+    $\int k_u k_v$, $\int k_v\cdot1$ & $\Delta^{2}/2$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Límites con reversión a la media nula.}\label{tab:cap14-reversion}
+\end{table}
+
+Con ello la cuenta bancaria y el tipo de
 cambio son
 \begin{equation}\label{eq:cap14-cuenta}
 \begin{aligned}
