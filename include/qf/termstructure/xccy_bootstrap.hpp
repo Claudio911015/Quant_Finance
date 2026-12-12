@@ -37,8 +37,8 @@ struct XccyBasisQuote {
 /// negative basis lifts the MXN discount factors above it. Every quote reprices exactly with
 /// Linear (a local method); with CubicSpline a later pillar can move earlier segments, so earlier
 /// quotes reprice only approximately. LogLinear is not usable: Interpolator applies it to the log
-/// of the zero rate, which is NaN for non-positive rates, and the solve fails with
-/// std::runtime_error.
+/// of the zero rate, which is NaN for non-positive rates, and its constructor throws
+/// std::invalid_argument (ValueError in qfpy) on a non-positive rate.
 ///
 /// @param forwards       Forward quotes sorted by strictly increasing `days`, all > 0 (may be empty).
 /// @param basis          Basis quotes sorted by strictly increasing `days`, all > 0 (may be empty); the

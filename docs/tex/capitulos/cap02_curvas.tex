@@ -436,7 +436,8 @@ QuantLib; su validación son las pruebas de reprecio de arriba.
           curva que no reprecia sin avisar (hallazgo H01 de \texttt{HALLAZGOS.md}) y ahora
           \codigo{src/termstructure/ois_bootstrap.cpp}{bootstrapOis} lanza \texttt{std::invalid\_argument}
           (\texttt{ValueError} en \texttt{qfpy}); \texttt{bootstrapXccyDiscount} con \texttt{LogLinear} falla al
-          resolver el pilar con \texttt{std::runtime\_error}. El contrato del código ya dice que solo \texttt{Linear}
+          resolver el pilar: el constructor de \texttt{Interpolator} lanza \texttt{std::invalid\_argument}
+          (\texttt{ValueError} en \texttt{qfpy}) al recibir una tasa no positiva. El contrato del código ya dice que solo \texttt{Linear}
           reprecia exactamente.
     \item La validación con QuantLib cubre la interpolación de las curvas, no su bootstrap.
   \end{itemize}
