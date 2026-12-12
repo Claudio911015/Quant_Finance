@@ -21,8 +21,6 @@ if(GTest_FOUND)
         test_capfloor.cpp
         test_swaption.cpp
         test_daycount.cpp
-        test_CVACalculator.cpp
-        test_ExposureProfile.cpp
         test_PiecewiseHazardCurve.cpp
         test_ExposureEngine.cpp
         test_scenario.cpp

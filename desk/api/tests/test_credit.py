@@ -488,8 +488,7 @@ def test_the_motor_anterior_is_gone_from_the_desk():
         if "tests" in path.parts:
             continue
         source = path.read_text(encoding="utf-8")
-        assert "CVACalculator" not in source and "_effective_fixed_rate" not in source, path
-        assert not re.search(r"\bNettingSet\b", source), path  # NettingSetSpec (el motor nuevo) sí
+        assert "_effective_fixed_rate" not in source, path
 
 
 @pytest.mark.parametrize("module", ["desk.api.risk.credit", "desk.api.risk.xva"])

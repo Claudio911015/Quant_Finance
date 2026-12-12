@@ -21,8 +21,8 @@ antes de pactarla. Son cuatro cálculos encadenados.
 \end{enumerate}
 El cálculo es informativo: \textbf{no entra al valor presente ni a la contabilidad} (el aviso permanente de la
 pantalla XVA y de la respuesta de la API es «XVA informativo: no entra al PV ni a la contabilidad»). Reemplaza
-al calculador anterior (\texttt{CVACalculator}), que sigue en la biblioteca pero ya no alimenta ninguna cifra
-del desk; la sección~\ref{sec:cap14-validacion} documenta por qué (un sesgo medido). Las curvas y los
+al calculador anterior, que se retiró de la biblioteca; la sección~\ref{sec:cap14-sesgo} documenta por qué.
+Las curvas y los
 instrumentos que se revalúan son los de los capítulos~\ref{cap:curvas}, \ref{cap:swaps-ois} y~\ref{cap:xccy};
 la convención de tiempo ($t=\text{días}/365$) y de signo es la del capítulo~\ref{cap:introduccion}.
 
@@ -402,7 +402,7 @@ menos de $1\%$, en el portafolio sembrado y en el caso del ejemplo.
   El CVA y el DVA bilaterales de \citet{brigo2013} y \citet{gregory2015} multiplican cada término por la
   supervivencia de la otra parte (el CVA, por $S_o(t_i)$, y el DVA, por $S_c(t_i)$), porque el desk sólo puede
   perder si sobrevive hasta $t_i$. Las ecuaciones~\eqref{eq:cap14-cva}--\eqref{eq:cap14-dva} no llevan ese factor (son
-  las integrales unilaterales sumadas, como \texttt{CVAResult} del calculador anterior), de modo que cada término
+  las integrales unilaterales sumadas), de modo que cada término
   queda multiplicado de más por $1/S_o(t_i)$ en el CVA y por $1/S_c(t_i)$ en el DVA; sólo el FVA lleva el producto
   $S_cS_o$. Además, la literatura separa el costo y
   el beneficio de fondeo con diferenciales distintos y discute su traslape con el DVA; aquí hay un solo
@@ -763,40 +763,36 @@ el capítulo~\ref{cap:validacion} compara otros siete productos y no incluye el 
 
 \end{raggedright}
 \begin{sloppypar}
-\subsection{El calculador anterior tiene un sesgo medido}\label{sec:cap14-sesgo}
+\subsection{El calculador anterior se retiró}\label{sec:cap14-sesgo}
 
-El diseño pedía comparar el CVA del motor nuevo con el de \texttt{CVACalculator} para un swap fresco a la par. La
-comparación contra la forma cerrada mostró que el sesgado es el \emph{calculador anterior}: su
-$\hwtheta$ deriva numéricamente el forward de una curva lineal por tramos y su esquema de Euler infla la varianza, de modo
-que la tasa corta media simulada queda por encima de la del modelo y con ella la exposición del pagador.
-La tabla~\ref{tab:cap14-sesgo} reproduce la medición (swap pagador de $10^{8}$ a 5 años con pagos cada 28 días,
-intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago; cada motor valúa el swap a su propia tasa par;
-el motor nuevo es la media de 10 motores de 500 trayectorias con su error estándar entre lotes, \texttt{CVACalculator} usa
-5000 trayectorias; el exacto es la integral unidimensional de la sección anterior sobre $x(t)\sim N(m,y)$, por trapecio, del swap del motor nuevo).
+El calculador de CVA anterior y su simulación de exposición se retiraron de la biblioteca: valuaban mal los swaps entre
+fechas de pago, no descontaban la exposición a hoy y su simulación de la tasa corta tenía un sesgo medido. El
+motor nuevo es el único. Su CVA para un swap fresco a la par se contrasta con la forma cerrada en la
+tabla~\ref{tab:cap14-sesgo} (swap pagador de $10^{8}$ a 5 años con pagos cada 28 días,
+intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago;
+el motor es la media de 10 motores de 500 trayectorias con su error estándar entre lotes;
+el exacto es la integral unidimensional de la sección anterior sobre $x(t)\sim N(m,y)$, por trapecio).
 \begin{table}[ht]
 \centering\small
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-Curva TIIE-F & Exacto & Motor nuevo (e.e.) & Sesgo nuevo & \texttt{CVACalculator} & Sesgo anterior \\
+Curva TIIE-F & Exacto & Motor nuevo (e.e.) & Sesgo nuevo \\
 \midrule
-Plana $7\%$ & \verif{cap14-legacy-plana-exacto}{55867.05} & \verif{cap14-legacy-plana-motor}{56091} ($\pm$\verif{cap14-legacy-plana-motor-ee}{626}) & \verif{cap14-legacy-plana-sesgo-motor}{0.40}\,\% & \verif{cap14-legacy-plana-viejo}{57840} & \verif{cap14-legacy-plana-sesgo}{3.53}\,\% \\
-Con pendiente & \verif{cap14-legacy-pend-exacto}{59594.96} & \verif{cap14-legacy-pend-motor}{59807} ($\pm$\verif{cap14-legacy-pend-motor-ee}{645}) & \verif{cap14-legacy-pend-sesgo-motor}{0.36}\,\% & \verif{cap14-legacy-pend-viejo}{63952} & \verif{cap14-legacy-pend-sesgo}{7.31}\,\% \\
+Plana $7\%$ & \verif{cap14-legacy-plana-exacto}{55867.05} & \verif{cap14-legacy-plana-motor}{56091} ($\pm$\verif{cap14-legacy-plana-motor-ee}{626}) & \verif{cap14-legacy-plana-sesgo-motor}{0.40}\,\% \\
+Con pendiente & \verif{cap14-legacy-pend-exacto}{59594.96} & \verif{cap14-legacy-pend-motor}{59807} ($\pm$\verif{cap14-legacy-pend-motor-ee}{645}) & \verif{cap14-legacy-pend-sesgo-motor}{0.36}\,\% \\
 \bottomrule
 \end{tabular}
-\caption{CVA (\MXN) del swap fresco: forma cerrada, motor nuevo y \texttt{CVACalculator}. Tolerancias: $5\times10^{-3}$ en el
-exacto y en los sesgos, $0.5$ en las demás columnas.}\label{tab:cap14-sesgo}
+\caption{CVA (\MXN) del swap fresco: forma cerrada y motor nuevo. Tolerancias: $5\times10^{-3}$ en el
+exacto y en el sesgo, $0.5$ en las demás columnas.}\label{tab:cap14-sesgo}
 \end{table}
-La causa se mide directamente: con 20000 trayectorias de \codigo{include/qf/models/hullwhite.hpp}{HullWhite}
+El sesgo de la simulación anterior venía de la clase del modelo, que sigue en la biblioteca: su
+$\hwtheta$ deriva numéricamente el forward de una curva lineal por tramos y usa un esquema de Euler. Se mide
+directamente: con 20000 trayectorias de \codigo{include/qf/models/hullwhite.hpp}{HullWhite}
 (\texttt{simulate}, Euler en pasos de 1/252, semillas $1,\dots,20000$) sobre la curva con pendiente, la tasa corta media
 a 4.4 años es $\verif{cap14-legacy-tasa-simulada}{0.074379}$ frente a la del modelo,
 $f(0,t)+\tfrac{\sigma^{2}}{2a^{2}}(1-e^{-at})^{2}=\verif{cap14-legacy-tasa-modelo}{0.073230}$ (recálculo, tolerancia $5\times10^{-7}$): un
 exceso de $\verif{cap14-legacy-tasa-sesgo-pb}{11.49}$~\pb\ (tolerancia $5\times10^{-3}$; el error estándar de la
-media es de unos $1.3$~\pb). Lo documenta la Metodología («Motor anterior retirado»). Ojo con el alcance de la última columna: compara el CVA de dos
-swaps distintos, cada uno a su tasa par (el del calculador anterior devenga 28/365 y su pata flotante llega a 5.0 años contra pagos
-fijos hasta 4.986), con el CVA exacto del swap del motor nuevo; es una medida aproximada, y la evidencia limpia del sesgo del
-calculador anterior es la de la tasa corta media. El comparador de la prueba de
-humo (\codigo{tests/test_ExposureEngine.cpp}{CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve}) sólo se cumple en
-curva plana, y con margen delgado precisamente por este sesgo. \texttt{CVACalculator} no se corrigió (el desk dejó de usarlo).
+media es de unos $1.3$~\pb). Lo documenta la Metodología («Motor anterior retirado»).
 \end{sloppypar}
 
 % -------------------------------------------------------------------------------------------------

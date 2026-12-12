@@ -10,9 +10,7 @@ capítulo~\ref{cap:bonos}.
 
 Hay que separar dos cosas que viven en archivos distintos. La clase del modelo,
 \codigo{include/qf/models/hullwhite.hpp}{HullWhite}, ofrece el precio del cupón cero, su valor condicionado a
-la tasa corta y una simulación; hoy la consumen solo el calculador de CVA anterior
-(\codigo{include/qf/xva/cva_calculator.hpp}{CVACalculator}) y \codigo{include/qf/xva/exposure_profile.hpp}{simulateExposure},
-por la interfaz \texttt{IRateModel} y los bindings de \texttt{qfxva}, y el desk dejó de llamarlos: el motor de XVA actual
+la tasa corta y una simulación; el desk no la usa: el motor de XVA
 (\codigo{include/qf/xva/exposure_engine.hpp}{ExposureEngine}, capítulo~\ref{cap:xva}) no instancia esta clase. El cap/floor y la
 swaption \emph{no instancian esa clase}: sus precios son fórmulas cerradas de opción sobre bono cupón cero
 que solo necesitan la curva de descuento y los parámetros $\hwa$ y $\hwsig$, y están escritas de forma
@@ -91,9 +89,8 @@ sale de un esquema de Euler en pasos $\Delta=T/\text{pasos}$,
   r_{k+1} = r_k + \bigl(\theta(t_k)-\hwa\, r_k\bigr)\Delta + \hwsig\sqrt{\Delta}\,Z_k,\qquad r_0=\zr{c}{10^{-4}},
 \end{equation}
 con $Z_k\sim N(0,1)$ de \texttt{std::normal\_distribution} sobre \texttt{std::mt19937\_64} sembrado con
-\texttt{seed} (por omisión 42); es \codigo{src/models/hullwhite.cpp}{HullWhite::simulate}. Esta simulación
-solo la usan el calculador de CVA anterior y \texttt{simulateExposure}, que el desk ya no llama; el motor de
-XVA actual no la instancia (capítulo~\ref{cap:xva}).
+\texttt{seed} (por omisión 42); es \codigo{src/models/hullwhite.cpp}{HullWhite::simulate}. El desk no llama a esta
+simulación; el motor de XVA no la instancia (capítulo~\ref{cap:xva}).
 
 \begin{diferencia}
   En \citet{hull1990} (y en \citealp[cap.~3]{brigo2006}) $\hwtheta$

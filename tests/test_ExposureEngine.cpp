@@ -2,9 +2,6 @@
 #include <qf/xva/exposure_engine.hpp>
 #include <qf/xva/credit_curve.hpp>
 #include <qf/xva/piecewise_hazard_curve.hpp>
-#include <qf/xva/cva_calculator.hpp>
-#include <qf/xva/netting_set.hpp>
-#include <qf/models/hullwhite.hpp>
 #include <qf/instruments/swap.hpp>
 #include <qf/instruments/ois_swap.hpp>
 #include <qf/instruments/xccy_swap.hpp>
@@ -927,7 +924,7 @@ TEST(ComputeXva, RejectsInvalidInput) {
     EXPECT_THROW(computeXva(ExposureProfile{}, c, 0.6, c, 0.6, 0.005), std::invalid_argument);
 }
 
-// ---- (d) coherence with the previous engine ----------------------------------------------------
+// ---- (d) CVA of a fresh at-par swap against the closed form ------------------------------------
 
 namespace {
 
@@ -955,8 +952,7 @@ double oisParRate(const YieldCurve& curve, const std::vector<int>& pay) {
     return floating / (floating - floatMinusFixedAtOne);
 }
 
-// CVA = LGD * sum_{i>=1} epe_i [S(t_{i-1}) - S(t_i)] on the UNDISCOUNTED expected positive exposure,
-// the same formula CVACalculator applies to its own (undiscounted) profile.
+// CVA = LGD * sum_{i>=1} epe_i [S(t_{i-1}) - S(t_i)] on the UNDISCOUNTED expected positive exposure.
 double cvaOnUndiscountedEpe(const std::vector<double>& times, const std::vector<double>& epe) {
     const FlatHazardRate credit(kFreshHazard);
     double cva = 0.0;
@@ -989,22 +985,7 @@ BatchedCva engineCvaInBatches(const YieldCurve& tiie, double rate) {
     return {mean, std::sqrt(ss / (kBatches - 1.0) / kBatches)};
 }
 
-// CVA of CVACalculator for the same swap (its own InterestRateSwap, struck at `rate`), the same report
-// dates, hazard, LGD and Hull-White parameters (a = 0.05, sigma = 0.01 as MX-DEMO).
-double legacyCva(const YieldCurve& tiie, double rate) {
-    qf::models::HullWhite hw(0.05, 0.01, tiie);
-    qf::xva::NettingSet set;
-    set.add(kFreshNotional, rate, 5.0, 365.0 / 28.0, SwapType::Payer);
-    SimParams params;
-    params.nPaths = 5000;
-    params.seed = 4242u;
-    for (int d : freshReportDays())
-        if (d > 0) params.monitorDates.push_back(d / 365.0);
-    const FlatHazardRate credit(kFreshHazard);
-    return CVACalculator(hw, credit, kFreshLgd, params).compute(set, MarketEnvironment(tiie)).cva;
-}
-
-// The same CVA without Monte Carlo. A fresh MXN swap depends on one factor, x(t) ~ N(m(t), y(t)), through
+// The CVA of that fresh swap without Monte Carlo. A fresh MXN swap depends on one factor, x(t) ~ N(m(t), y(t)), through
 // P(t,T) = P(0,T)/P(0,t) exp(-B x - B^2 y / 2), so E[max(V,0)] at each report day is a one-dimensional
 // integral (trapezoid rule over +-8 standard deviations).
 double closedFormCva(const YieldCurve& tiie, double rate) {
@@ -1040,38 +1021,8 @@ double closedFormCva(const YieldCurve& tiie, double rate) {
 
 } // namespace
 
-TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
-    // R2(d), tolerance max(5 % of the CVACalculator CVA, 3 standard errors) as specified.
-    //
-    // Two choices that the plan text did not fix, both needed for the comparison to be about the model:
-    //  * Each engine prices the swap at ITS par rate. OisSwap accrues ACT/360; InterestRateSwap accrues 28/365
-    //    and runs its floating leg to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in
-    //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 14 %
-    //    (flat curve) and 17 % (sloped curve): a different swap, not a different model.
-    //  * Flat 7 % curve. On a sloped curve CVACalculator drifts: its theta(t) takes a finite-difference
-    //    derivative of the forward curve (piecewise linear zero rates), and its mean short rate ends up
-    //    4.6 bp above the Hull-White mean at 2.2 years and 11 bp at 4.4 years (20000 paths), which
-    //    inflates payer exposure. The new engine is exact there (next test), so on the sloped test
-    //    curve the two differ by 6.5 % (engine 59 807 +- 645, CVACalculator 63 952, exact 59 595): R2(d)
-    //    as worded is not met on it, and the cause is the old engine.
-    // On the flat curve CVACalculator is still 3.5 % above the exact CVA (Euler steps overstate its
-    // variance by ~1-2 %), so the margin against the 5 % criterion is thin by nature of the old engine.
-    const YieldCurve flat = flatTiieCurve(0.07);
-    const double engineRate = oisParRate(flat, freshPayDays());
-    const double legacyRate = qf::instruments::InterestRateSwap::parRate(5.0, 365.0 / 28.0, flat);
-    EXPECT_NE(engineRate, legacyRate);   // the conventions really differ, so the distinction matters
-
-    const BatchedCva engine = engineCvaInBatches(flat, engineRate);
-    const double legacy = legacyCva(flat, legacyRate);
-    ASSERT_GT(legacy, 0.0);
-    ASSERT_GT(engine.stdErr, 0.0);
-    EXPECT_LT(std::abs(engine.mean - legacy), std::max(0.05 * legacy, 3.0 * engine.stdErr))
-        << "engine " << engine.mean << " +- " << engine.stdErr << ", CVACalculator " << legacy;
-}
-
 TEST(ExposureEngine, CvaMatchesTheClosedFormOnFlatAndSlopedCurves) {
-    // The exact CVA of the same swap, no Monte Carlo: the oracle that says which engine is right when the
-    // two disagree. It also covers the sloped test curve that the CVACalculator comparison cannot use.
+    // The exact CVA of a fresh at-par swap, no Monte Carlo, on a flat and on a sloped curve.
     for (const YieldCurve& curve : {flatTiieCurve(0.07), tiieCurve()}) {
         const double rate = oisParRate(curve, freshPayDays());
         const BatchedCva engine = engineCvaInBatches(curve, rate);
