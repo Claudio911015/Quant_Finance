@@ -26,7 +26,7 @@ enum class CalibrationObjective {
 struct CalibrationResult {
     pricingengines::HestonParams params;   ///< Fitted parameters (plug into HestonEngine).
     double rmse = 0.0;                      ///< Weighted RMSE in the chosen objective space.
-    std::vector<double> perQuoteErrors;     ///< Unweighted (model − market) per quote, chosen space.
+    std::vector<double> perQuoteErrors;     ///< Unweighted (model − market) per quote, chosen space; NaN if excluded or undefined.
     bool   converged = false;               ///< Optimizer convergence flag.
     int    iterations = 0;                  ///< Simplex iterations performed.
 };
@@ -70,7 +70,13 @@ public:
     /// @param tol          Nelder-Mead convergence tolerance.
     /// @param maxIt        Nelder-Mead maximum iterations.
     /// @return Fitted params, weighted RMSE, per-quote errors, convergence flag.
-    /// @throws std::invalid_argument if @p quotes is empty.
+    /// Quotes whose implied vol cannot be inverted (e.g. a price below intrinsic)
+    /// are excluded when the objective is ImpliedVol, or Price with
+    /// @p vegaWeighted. They get weight 0, do not enter @c rmse, and their
+    /// @c perQuoteErrors entry is NaN. Price-space fits without weighting keep them.
+    ///
+    /// @throws std::invalid_argument if @p quotes is empty, or if no quote is
+    ///         usable for the chosen objective (every quote excluded as above).
     CalibrationResult calibrate(
         const std::vector<OptionQuote>& quotes,
         const pricingengines::HestonParams& initialGuess,
