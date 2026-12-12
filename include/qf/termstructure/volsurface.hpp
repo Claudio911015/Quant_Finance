@@ -71,7 +71,9 @@ public:
     /// @param strike    Strike to mark (extrapolated flat beyond the strike pillars).
     /// @param maturity  Maturity in years, must be positive.
     /// @return          Implied vol (decimal), calendar-consistent via total-variance interp.
-    /// @throws std::invalid_argument if @p maturity is not positive.
+    /// @throws std::invalid_argument if @p maturity is not positive, if any pillar's smile is
+    ///         non-positive or non-finite at @p strike, or if total variance there decreases
+    ///         between any two maturity pillars.
     double vol(double strike, double maturity) const;
 
     /// @brief Maturity pillars (years), strictly increasing.
