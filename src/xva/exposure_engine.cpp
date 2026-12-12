@@ -908,7 +908,8 @@ std::vector<ExposureProfile> ExposureEngine::simulate(const std::vector<NettingS
         }
     });
 
-    // Quantile index: ceil(q n) - 1, clamped, with the same rounding guard as simulateExposure.
+    // Quantile index: ceil(q n) - 1, clamped. q*n is rounded to 9 decimals before ceil so that noise
+    // such as 0.07 * 100 = 7.000000000000001 does not shift the index.
     const double scaled = std::round(config_.pfeQuantile * static_cast<double>(nPaths) * 1e9) / 1e9;
     const long long rank = static_cast<long long>(std::ceil(scaled));
     const std::size_t qIdx = static_cast<std::size_t>(

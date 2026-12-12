@@ -38,9 +38,6 @@ add_library(qf
     risk/delta_normal_var.cpp
     risk/scenario.cpp
     xva/credit_curve.cpp
-    xva/netting_set.cpp
-    xva/cva_calculator.cpp
-    xva/exposure_profile.cpp
     xva/piecewise_hazard_curve.cpp
     xva/exposure_engine.cpp
 )

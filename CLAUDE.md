@@ -11,11 +11,11 @@ cmake -S . -B build
 # Build everything
 cmake --build build --target all 2>&1
 
-# Run C++ tests (GoogleTest) — 519 tests, must all pass before commit
+# Run C++ tests (GoogleTest) — 500 tests, must all pass before commit
 cd build && ctest --output-on-failure 2>&1
 
 # Single test file
-cd build && ctest -R CVACalculator --output-on-failure
+cd build && ctest -R ComputeXva --output-on-failure
 
 # Build Python bindings
 cmake --build build --target qfpy
@@ -53,12 +53,12 @@ python3 python_web/app.py
 
 ### XVA module (`qf::xva`)
 
-`CVACalculator` takes an `IRateModel&` (not a concrete type), `ICreditCurve`, LGD, and `SimParams`. Runs Hull-White Monte Carlo over a `NettingSet`. Python bindings in `src/python_bindings/xva_bindings.cpp` expose `qfxva` module.
+`ExposureEngine` simulates the multi-currency exposure of each `NettingSetSpec` and `computeXva` turns a profile into CVA/DVA/FVA using `ICreditCurve`s (`src/xva/exposure_engine.cpp`). Python bindings in `src/python_bindings/xva_bindings.cpp` expose `qfxva` module.
 
 ### Python bindings
 
 - `qfpy` — main bindings (`src/python_bindings/qfpy.cpp`): options, bonds, swaps, curves
-- `qfxva` — XVA bindings (`src/python_bindings/xva_bindings.cpp`): `CVAResult.to_dataframe()`
+- `qfxva` — XVA bindings (`src/python_bindings/xva_bindings.cpp`): `ExposureEngine`, `compute_xva`, CDS bootstrap
 
 Web UI (`python_web/app.py`, Flask port 5001) imports `qfpy` from `build/src/`. Build `qfpy` target before running.
 
@@ -77,7 +77,7 @@ Workstation local de valuación y riesgo sobre `qfpy` (rama `feat/qf-desk`): bac
 Las cuatro suites (todas verdes antes de commit; `desk/api` y vitest crecen con cada corte, la cuenta vigente la da su propia salida):
 
 ```bash
-cmake --build build -j4 && (cd build && ctest --output-on-failure)   # C++ (519; 510 con -DQF_WITH_XAD=OFF)
+cmake --build build -j4 && (cd build && ctest --output-on-failure)   # C++ (500; 491 con -DQF_WITH_XAD=OFF)
 cmake --build build --target pytests                                  # bindings qfpy (unittest)
 /home/claudio/anaconda3/bin/python -m pytest desk/api/tests -q        # backend
 cd desk/ui && npm test && npm run build                               # UI (vitest + tsc -b && vite build)

@@ -1,7 +1,6 @@
 """Ejemplos verificables del capítulo 14 (XVA y curvas de crédito).
 
-Todos los valores salen del código del proyecto: `qfxva` (bootstrap de CDS, motor de exposición, `compute_xva`,
-`CVACalculator`) y `desk.api.risk.xva` (traducción desk -> motor, XVA incremental) sobre una base SQLite temporal
+Todos los valores salen del código del proyecto: `qfxva` (bootstrap de CDS, motor de exposición, `compute_xva`) y `desk.api.risk.xva` (traducción desk -> motor, XVA incremental) sobre una base SQLite temporal
 con el snapshot MX-DEMO. Las magnitudes marcadas «recálculo» en el texto se rehacen aquí con la stdlib siguiendo
 las ecuaciones del capítulo y el script exige que coincidan con el código.
 
@@ -356,7 +355,7 @@ def incremental(conn, antes):
     comun.comprobar("cap14-espejo-total-antes", espejo["before"]["total_mxn"], 5e-3)
 
 
-# ------------------------------------------------------------------------------------------------ motor anterior
+# --------------------------------------------------------------------------------- swap fresco y tasa corta media
 
 N1, A1, S1, HZ, LGD = 100e6, 0.05, 0.01, 0.02, 0.6
 PAGOS = [28 * (k + 1) for k in range(65)]
@@ -422,32 +421,17 @@ def cva_exacto(curva, tasa, pasos=1000):
     return cva_sin_descontar(tiempos, epe)
 
 
-def cva_anterior(curva):
-    """CVA de `CVACalculator` para el swap fresco de 5 años a su propia tasa par (InterestRateSwap, 28/365)."""
-    env = qfpy.MarketEnvironment()
-    env.add_curve("default", curva)
-    tasa = qfpy.InterestRateSwap.par_rate(5.0, 365.0 / 28.0, env)
-    conjunto = qfxva.NettingSet()
-    conjunto.add(N1, tasa, 5.0, 365.0 / 28.0, qfpy.SwapType.Payer)
-    params = qfxva.SimParams(5000, [d / 365.0 for d in MALLA if d > 0], 4242)
-    return qfxva.CVACalculator(qfpy.HullWhite(A1, S1, curva), qfxva.FlatHazardRate(lambda_=HZ), LGD,
-                               params).compute(conjunto, env).cva
-
-
-def motor_anterior():
+def swap_fresco_y_tasa_media():
     casos = (("plana", curva_de_pruebas([0.07] * 8)),
              ("pend", curva_de_pruebas([0.0690, 0.0700, 0.0705, 0.0710, 0.0715, 0.0720, 0.0725, 0.0728])))
     for nombre, curva in casos:
         tasa = tasa_par_ois(curva)
         motor, ee = cva_del_motor(curva, tasa)
         exacto = cva_exacto(curva, tasa)
-        anterior = cva_anterior(curva)
         assert abs(motor - exacto) < 3.0 * ee and abs(motor / exacto - 1.0) < 0.05
         comun.comprobar("cap14-legacy-%s-exacto" % nombre, exacto, 5e-3)
         comun.comprobar("cap14-legacy-%s-motor" % nombre, motor, 5e-1)
         comun.comprobar("cap14-legacy-%s-motor-ee" % nombre, ee, 5e-1)
-        comun.comprobar("cap14-legacy-%s-viejo" % nombre, anterior, 5e-1)
-        comun.comprobar("cap14-legacy-%s-sesgo" % nombre, 100.0 * (anterior / exacto - 1.0), 5e-3)
         comun.comprobar("cap14-legacy-%s-sesgo-motor" % nombre, 100.0 * (motor / exacto - 1.0), 5e-3)
     # causa: la tasa corta media simulada por HullWhite::simulate queda por encima de la del modelo
     curva = casos[1][1]
@@ -472,7 +456,7 @@ def main():
         antes = xva_por_contraparte(conn)
         incremental(conn, antes)
         conn.close()
-    motor_anterior()
+    swap_fresco_y_tasa_media()
     comun.terminar()
 
 

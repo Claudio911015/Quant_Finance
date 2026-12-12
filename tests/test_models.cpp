@@ -173,3 +173,15 @@ TEST(HullWhiteConditionalBondPrice, InvalidArgThrowsWhenTNotGreaterThan_t) {
     EXPECT_THROW(hw.conditionalBondPrice(5.0, 5.0, 0.04), std::invalid_argument); // T == t
     EXPECT_THROW(hw.conditionalBondPrice(5.0, 3.0, 0.04), std::invalid_argument); // T < t
 }
+
+TEST(Vasicek, ConditionalBondPricePositive) {
+    Vasicek v(0.1, 0.05, 0.01, 0.04);
+    double P = v.conditionalBondPrice(1.0, 5.0, 0.04);
+    EXPECT_GT(P, 0.0);
+    EXPECT_LT(P, 1.0);
+}
+
+TEST(Vasicek, ConditionalBondPriceInvalidThrows) {
+    Vasicek v(0.1, 0.05, 0.01, 0.04);
+    EXPECT_THROW(v.conditionalBondPrice(5.0, 3.0, 0.04), std::invalid_argument);
+}

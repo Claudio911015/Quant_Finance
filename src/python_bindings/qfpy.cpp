@@ -398,7 +398,7 @@ PYBIND11_MODULE(qfpy, m) {
           "quotes. Returns a CalibrationResult; .params feed make_heston_engine.");
 
     // ------------------------------------------------------------------ //
-    // HullWhite — short-rate model (needed by CVACalculator in qfxva)    //
+    // HullWhite — short-rate model                                       //
     // ------------------------------------------------------------------ //
     py::class_<qf::models::HullWhite>(m, "HullWhite")
         .def(py::init<double, double, const qf::termstructure::YieldCurve&>(),
@@ -613,7 +613,7 @@ PYBIND11_MODULE(qfpy, m) {
           },
           py::arg("engine"), py::arg("instrument"), py::arg("env"),
           "Return the key-rate DV01 ladder as a pandas DataFrame with columns "
-          "maturity, dv01 (follows CVAResult.to_dataframe() precedent).");
+          "maturity, dv01.");
 
     // ------------------------------------------------------------------ //
     // OIS bootstrap and OIS swap (TIIE de Fondeo 28d, SOFR annual)        //
