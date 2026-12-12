@@ -16,8 +16,7 @@ Interpolator::Interpolator(std::vector<double> x, std::vector<double> y,
         if (x_[i] <= x_[i-1])
             throw std::invalid_argument("Interpolator: x must be strictly increasing");
 
-    // Log-linear: store log(y) internally, exponentiate on output.
-    // log(y) is only finite for y > 0; anything else would be stored as -inf/NaN silently.
+    // Log-linear: store log(y) internally, exponentiate on output
     if (method_ == InterpolationMethod::LogLinear) {
         for (double v : y_)
             if (!(std::isfinite(v) && v > 0.0))
