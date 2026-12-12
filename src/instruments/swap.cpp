@@ -260,24 +260,20 @@ double InterestRateSwap::annuity(double maturity, double frequency,
 
 ScheduledLeg::ScheduledLeg(double fixedRate, bool paysFixed, std::vector<PeriodSpec> schedule,
                             CurveKeys keys)
-    : fixedRate_(fixedRate), paysFixed_(paysFixed), schedule_(std::move(schedule)),
-      keys_(std::move(keys))
-{
-    if (schedule_.empty())
-        throw std::invalid_argument("ScheduledLeg: schedule must not be empty");
-    for (const auto& p : schedule_)
-        if (p.notional <= 0.0)
-            throw std::invalid_argument("ScheduledLeg: all notionals must be positive");
-    for (std::size_t i = 1; i < schedule_.size(); ++i)
-        if (schedule_[i].payTime <= schedule_[i-1].payTime)
-            throw std::invalid_argument("ScheduledLeg: payTime must be strictly increasing");
-}
+    : ScheduledLeg(fixedRate, paysFixed, 0.0, std::move(schedule), std::move(keys))
+{}
 
 ScheduledLeg::ScheduledLeg(double fixedRate, bool paysFixed, double spread,
                             std::vector<PeriodSpec> schedule, CurveKeys keys)
     : fixedRate_(fixedRate), spread_(spread), paysFixed_(paysFixed),
       schedule_(std::move(schedule)), keys_(std::move(keys))
 {
+    // A fixed leg ignores the spread and a floating leg ignores the fixed rate, so
+    // accepting them would silently drop user input.
+    if (paysFixed_ && spread_ != 0.0)
+        throw std::invalid_argument("ScheduledLeg: a fixed leg cannot carry a spread");
+    if (!paysFixed_ && fixedRate_ != 0.0)
+        throw std::invalid_argument("ScheduledLeg: a floating leg cannot carry a fixed rate");
     if (schedule_.empty())
         throw std::invalid_argument("ScheduledLeg: schedule must not be empty");
     for (const auto& p : schedule_)
