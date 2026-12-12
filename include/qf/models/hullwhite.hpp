@@ -27,7 +27,6 @@ private:
     termstructure::YieldCurve curve_; // owned copy — avoids dangling-reference UB
 
     double B(double T) const;
-    double theta(double t) const;
 };
 
 } // namespace qf::models

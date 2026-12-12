@@ -3,6 +3,7 @@
 #include <qf/models/hullwhite.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
 #include <qf/math/interpolation.hpp>
+#include <algorithm>
 #include <cmath>
 
 using namespace qf::models;
@@ -131,6 +132,53 @@ TEST(HullWhite, InvalidParamsThrow) {
     auto curve = testCurve();
     EXPECT_THROW(HullWhite(0.0, 0.015, curve), std::invalid_argument);
     EXPECT_THROW(HullWhite(0.1, 0.0, curve), std::invalid_argument);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HullWhite::simulate
+// ═══════════════════════════════════════════════════════════════════════════
+
+namespace {
+    YieldCurve pillarCurve(InterpolationMethod method) {
+        return YieldCurve({0.5, 1.0, 2.0, 5.0, 10.0}, {0.03, 0.035, 0.04, 0.045, 0.05}, method);
+    }
+}
+
+// The instantaneous forward jumps at the first pillar (t = 0.5, step 25 of 50); the path must not.
+TEST(HullWhiteSimulate, NoJumpWhenAStepFallsOnAPillar) {
+    HullWhite hw(0.1, 0.015, pillarCurve(InterpolationMethod::CubicSpline));
+    const auto path = hw.simulate(1.0, 50, 42);
+    double maxStep = 0.0;
+    for (std::size_t i = 1; i < path.size(); ++i)
+        maxStep = std::max(maxStep, std::abs(path[i] - path[i - 1]));
+    EXPECT_LT(maxStep, 0.05);
+}
+
+// E[r(t)] = alpha(t) = f(0,t) + sigma^2/(2a^2) (1 - e^{-at})^2 (Brigo & Mercurio 2006, eq. 3.36-3.37).
+// Linear curve: at the pillars t = 0.5 and t = 1 (steps 126 and 252) the code takes the right-hand forward
+// z(t) + t z'(t+), that is 0.03 + 0.5 * 0.01 and 0.035 + 1 * 0.005.
+TEST(HullWhiteSimulate, MeanShortRateIsAlphaAtPillars) {
+    const double a = 0.1, sigma = 0.015;
+    HullWhite hw(a, sigma, pillarCurve(InterpolationMethod::Linear));
+    const int nPaths = 20000;
+    const int steps[] = {126, 252};
+    const double forward[] = {0.035, 0.040};
+    double sum[2] = {0.0, 0.0}, sumSq[2] = {0.0, 0.0};
+    for (int p = 0; p < nPaths; ++p) {
+        const auto path = hw.simulate(1.0, 252, static_cast<unsigned>(p + 1));
+        for (int k = 0; k < 2; ++k) {
+            sum[k] += path[steps[k]];
+            sumSq[k] += path[steps[k]] * path[steps[k]];
+        }
+    }
+    for (int k = 0; k < 2; ++k) {
+        const double t = steps[k] / 252.0;
+        const double em = 1.0 - std::exp(-a * t);
+        const double alpha = forward[k] + sigma * sigma / (2.0 * a * a) * em * em;
+        const double mean = sum[k] / nPaths;
+        const double stdErr = std::sqrt((sumSq[k] - nPaths * mean * mean) / (nPaths - 1) / nPaths);
+        EXPECT_NEAR(mean, alpha, 4.0 * stdErr) << "t=" << t;
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 
 import comun  # primero: arregla sys.path
+import QuantLib as ql
 from desk.api import aging
 from desk.api.qf import qfpy
 
@@ -107,7 +108,33 @@ def cap_envejecido():
     comun.comprobar("cap05-cap-envejecido", envejecido, 1e-4)
 
 
+def tasa_corta_simulada():
+    a, s = 0.1, 0.015
+    pilares, tasas = [0.5, 1.0, 2.0, 5.0, 10.0], [0.03, 0.035, 0.04, 0.045, 0.05]
+    hw = qfpy.HullWhite(a, s, qfpy.YieldCurve(pilares, tasas, qfpy.InterpolationMethod.Linear))
+    hoy = ql.Date(2, 1, 2026)
+    fechas = [hoy] + [hoy + int(round(t * 360)) for t in pilares]
+    curva = ql.ZeroCurve(fechas, [tasas[0]] + tasas, ql.Actual360(), ql.NullCalendar(), ql.Linear(), ql.Continuous)
+    proceso = ql.HullWhiteProcess(ql.YieldTermStructureHandle(curva), a, s)
+    n = 20000
+    # (etiqueta, paso de 252, forward analítica por la derecha)
+    casos = (("025", 63, 0.030), ("050", 126, 0.035), ("075", 189, 0.040), ("100", 252, 0.040))
+    sendas = [[p[i] for _, i, _ in casos] for p in (hw.simulate(1.0, 252, k) for k in range(1, n + 1))]
+    for j, (nombre, paso, forward) in enumerate(casos):
+        t = paso / 252.0
+        alpha = forward + s * s / (2.0 * a * a) * (1.0 - math.exp(-a * t)) ** 2
+        media = sum(p[j] for p in sendas) / n
+        ee = math.sqrt(sum((p[j] - media) ** 2 for p in sendas) / (n - 1) / n)
+        externa = proceso.expectation(0.0, proceso.x0(), t)
+        assert abs(media - alpha) < 4.0 * ee, (t, media, alpha, ee)
+        assert nombre in ("050", "100") or abs(externa - alpha) < 1e-7, (t, externa, alpha)
+        comun.comprobar("cap05-sim-alpha-" + nombre, alpha, 5e-8)
+        comun.comprobar("cap05-sim-media-" + nombre, media, 5e-8)
+        comun.comprobar("cap05-sim-ql-" + nombre, externa, 5e-8)
+
+
 caplet()
 swaption()
 cap_envejecido()
+tasa_corta_simulada()
 comun.terminar()
