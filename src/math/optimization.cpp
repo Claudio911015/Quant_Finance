@@ -1,6 +1,7 @@
 #include <qf/math/optimization.hpp>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 
@@ -43,6 +44,14 @@ OptimResult nelderMead(std::function<double(const std::vector<double>&)> f,
     if (n == 0)
         throw std::invalid_argument("nelderMead: empty starting point");
 
+    // A point where f is NaN cannot be ranked: treat it as +infinity (the
+    // worst possible vertex) so the ordering stays a strict weak order and a
+    // NaN vertex never becomes the reported best.
+    auto evalF = [&](const std::vector<double>& x) {
+        const double v = f(x);
+        return std::isnan(v) ? std::numeric_limits<double>::infinity() : v;
+    };
+
     // Nelder-Mead coefficients.
     constexpr double kReflect  = 1.0;
     constexpr double kExpand   = 2.0;
@@ -60,7 +69,7 @@ OptimResult nelderMead(std::function<double(const std::vector<double>&)> f,
 
     std::vector<double> fval(n + 1);
     for (std::size_t i = 0; i <= n; ++i)
-        fval[i] = f(simplex[i]);
+        fval[i] = evalF(simplex[i]);
 
     // Index vector sorted so simplex[order[0]] is best, order[n] is worst.
     std::vector<std::size_t> order(n + 1);
@@ -103,12 +112,12 @@ OptimResult nelderMead(std::function<double(const std::vector<double>&)> f,
 
         // ── Reflection ───────────────────────────────────────────────────────
         std::vector<double> xr = extrapolate(cen, simplex[n], kReflect);
-        double fr = f(xr);
+        double fr = evalF(xr);
 
         if (fr < fBest) {
             // ── Expansion ────────────────────────────────────────────────────
             std::vector<double> xe = extrapolate(cen, simplex[n], kExpand);
-            double fe = f(xe);
+            double fe = evalF(xe);
             if (fe < fr) { simplex[n] = xe; fval[n] = fe; }
             else         { simplex[n] = xr; fval[n] = fr; }
         }
@@ -122,13 +131,13 @@ OptimResult nelderMead(std::function<double(const std::vector<double>&)> f,
             if (fr < fWorst) {
                 // Outside contraction.
                 std::vector<double> xc = extrapolate(cen, simplex[n], kContract);
-                double fc = f(xc);
+                double fc = evalF(xc);
                 if (fc <= fr) { simplex[n] = xc; fval[n] = fc; }
                 else          { doShrink = true; }
             } else {
                 // Inside contraction.
                 std::vector<double> xc = extrapolate(cen, simplex[n], -kContract);
-                double fc = f(xc);
+                double fc = evalF(xc);
                 if (fc < fWorst) { simplex[n] = xc; fval[n] = fc; }
                 else             { doShrink = true; }
             }
@@ -139,7 +148,7 @@ OptimResult nelderMead(std::function<double(const std::vector<double>&)> f,
                     for (std::size_t k = 0; k < n; ++k)
                         simplex[i][k] = simplex[0][k]
                                       + kShrink * (simplex[i][k] - simplex[0][k]);
-                    fval[i] = f(simplex[i]);
+                    fval[i] = evalF(simplex[i]);
                 }
             }
         }
