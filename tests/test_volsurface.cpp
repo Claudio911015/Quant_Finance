@@ -212,6 +212,32 @@ TEST(VolSurface, CubicSplineWithTwoStrikesIsLinear)
     EXPECT_NEAR(s.vol(100.0, 0.5), 0.22, 1e-9);
 }
 
+// ── vol() rejects a cubic smile that goes non-positive between strike pillars ──
+TEST(VolSurface, VolRejectsNegativeSplineVol)
+{
+    std::vector<double> maturities = {0.5, 1.0};
+    std::vector<double> strikes    = {90.0, 100.0, 110.0, 120.0};
+    std::vector<std::vector<double>> vols = {
+        {0.50, 0.01, 0.01, 0.50},
+        {0.50, 0.01, 0.01, 0.50},
+    };
+    VolSurface s(maturities, strikes, vols, InterpolationMethod::CubicSpline);
+    EXPECT_THROW(s.vol(105.0, 0.5), std::invalid_argument);
+}
+
+// ── vol() applies the calendar guard at the requested strike, not only at pillars ──
+TEST(VolSurface, VolRejectsCalendarArbitrageBetweenStrikePillars)
+{
+    std::vector<double> maturities = {1.0, 2.0};
+    std::vector<double> strikes    = {90.0, 100.0, 110.0};
+    std::vector<std::vector<double>> vols = {
+        {0.20,   0.20,   0.20},
+        {0.1415, 0.1415, 0.60},
+    };
+    VolSurface s(maturities, strikes, vols, InterpolationMethod::CubicSpline);
+    EXPECT_THROW(s.vol(95.0, 1.5), std::invalid_argument);
+}
+
 // ── fromQuotes tolerates floating-point noise in pillar values ──
 // Regression: exact-double pillar dedup split noisy-but-equal maturities into phantom columns
 // and then threw "missing cell" on an economically complete grid.

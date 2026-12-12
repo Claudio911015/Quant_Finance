@@ -83,7 +83,16 @@ double VolSurface::vol(double strike, double maturity) const
     std::vector<double> totalVar(maturities_.size());
     for (std::size_t i = 0; i < maturities_.size(); ++i) {
         const double sigma = smiles_[i](strike);
+        // A natural cubic spline can go non-positive between pillars; squaring would hide it.
+        if (!std::isfinite(sigma) || sigma <= 0.0)
+            throw std::invalid_argument(
+                "VolSurface::vol: interpolated smile vol is not positive at this strike");
         totalVar[i] = sigma * sigma * maturities_[i];
+        // validate() only sees the strike pillars: repeat the calendar guard at this strike.
+        if (i > 0 && totalVar[i] < totalVar[i - 1] - 1e-12)
+            throw std::invalid_argument(
+                "VolSurface::vol: total variance decreases in maturity "
+                "(calendar-arbitrage guard) at this strike");
     }
 
     // 2. Term structure: interpolate total variance linearly in maturity, but with
