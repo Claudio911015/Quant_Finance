@@ -56,11 +56,11 @@ public:
     /// @param type          Payer (pays fixed, receives floating) or Receiver.
     /// @param curveKey      Name of the curve in the MarketEnvironment used to project the floating
     ///                      coupons (and to discount them unless @p discountCurveKey is given).
-    /// @param dcc           Accrual convention; ACT/360 (default), ACT/365 or ACT/ACT (not 30/360).
+    /// @param dcc           Accrual convention; ACT/360 (default) or ACT/365 (not ACT/ACT ISDA nor 30/360).
     /// @param discountCurveKey  Name of the curve that discounts every cash flow; empty (default)
     ///                      or equal to @p curveKey means the same curve as the projection.
     /// @throws std::invalid_argument if notional, maturityDays or periodDays is not positive,
-    ///         or @p dcc is THIRTY_360 (it needs calendar dates, which this swap does not carry).
+    ///         or @p dcc is THIRTY_360 or ACT_ACT_ISDA (they need calendar dates, which this swap does not carry).
     OisSwap(double notional, double fixedRate, int maturityDays, int periodDays, SwapType type,
             std::string curveKey,
             math::DayCountConvention dcc = math::DayCountConvention::ACT_360,
@@ -83,12 +83,12 @@ public:
     /// @param type           Payer (pays fixed, receives floating) or Receiver.
     /// @param curveKey       Name of the curve in the MarketEnvironment used to project the floating
     ///                       coupons (and to discount them unless @p discountCurveKey is given).
-    /// @param dcc            Accrual convention; ACT/360 (default), ACT/365 or ACT/ACT (not 30/360).
+    /// @param dcc            Accrual convention; ACT/360 (default) or ACT/365 (not ACT/ACT ISDA nor 30/360).
     /// @param discountCurveKey  Name of the curve that discounts every cash flow; empty (default)
     ///                       or equal to @p curveKey means the same curve as the projection.
     /// @throws std::invalid_argument if notional <= 0, @p payDays is empty, not strictly increasing
     ///         or starts at <= 0, @p startDays >= payDays[0], @p accruedFactor <= 0, @p accruedFactor != 1
-    ///         with @p startDays >= 0, or @p dcc is THIRTY_360.
+    ///         with @p startDays >= 0, or @p dcc is THIRTY_360 or ACT_ACT_ISDA.
     OisSwap(double notional, double fixedRate, int startDays, std::vector<int> payDays,
             double accruedFactor, SwapType type, std::string curveKey,
             math::DayCountConvention dcc = math::DayCountConvention::ACT_360,

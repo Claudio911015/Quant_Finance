@@ -40,8 +40,12 @@ YieldCurve trialCurve(const std::vector<double>& mats, const std::vector<double>
 }
 
 void validate(const std::vector<FxForwardQuote>& forwards, const std::vector<XccyBasisQuote>& basis,
-              double spot, int periodDays)
+              double spot, int periodDays, math::InterpolationMethod method)
 {
+    if (method == math::InterpolationMethod::LogLinear)
+        throw std::invalid_argument(
+            "bootstrapXccyDiscount: LogLinear interpolation is not supported (it interpolates the log of the "
+            "zero rate, so the quotes would not reprice); use Linear or CubicSpline");
     if (forwards.size() + basis.size() < 2)
         throw std::invalid_argument("bootstrapXccyDiscount: need at least two quotes between forwards and basis");
     if (periodDays <= 0)
@@ -79,7 +83,7 @@ YieldCurve bootstrapXccyDiscount(const std::vector<FxForwardQuote>& forwards,
                                  int periodDays, math::DayCountConvention accrualDcc,
                                  math::InterpolationMethod method)
 {
-    validate(forwards, basis, spot, periodDays);
+    validate(forwards, basis, spot, periodDays, method);
 
     std::vector<double> mats, zeros;
     mats.reserve(forwards.size() + basis.size());

@@ -57,10 +57,10 @@ public:
     /// @param mxnProjectionCurve  Curve key that projects the MXN floating coupons.
     /// @param mxnDiscountCurve  Curve key that discounts the MXN leg.
     /// @param pair              Spot key of MXN per USD in the MarketEnvironment.
-    /// @param dcc               Accrual convention; ACT/360 (default), ACT/365 or ACT/ACT (not 30/360).
+    /// @param dcc               Accrual convention; ACT/360 (default), ACT/365 (not ACT/ACT ISDA nor 30/360).
     /// @throws std::invalid_argument if a notional or the fx rate is not positive and finite, the spread is
     ///         not finite, @p payDays is empty, not strictly increasing or starts at <= 0, @p startDays >=
-    ///         payDays[0], an accrued factor is <= 0 or differs from 1 with @p startDays >= 0, or @p dcc is THIRTY_360.
+    ///         payDays[0], an accrued factor is <= 0 or differs from 1 with @p startDays >= 0, or @p dcc is THIRTY_360 or ACT_ACT_ISDA.
     XccySwap(double notionalUsd, double fxRate, double spread, int startDays, std::vector<int> payDays,
              double accruedFactorUsd, double accruedFactorMxn, XccySide side,
              bool initialExchange, bool finalExchange,

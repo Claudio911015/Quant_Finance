@@ -161,6 +161,9 @@ TEST(OisSwap, InvalidInputsThrow) {
     EXPECT_THROW(OisSwap(kNotional, 0.07, 364, 0,  SwapType::Payer, "TIIE-F"), std::invalid_argument);
     EXPECT_THROW(OisSwap(kNotional, 0.07, 364, 28, SwapType::Payer, "TIIE-F",
                          DayCountConvention::THIRTY_360), std::invalid_argument);
+    // ACT/ACT ISDA needs calendar dates: rejected at construction, not at valuation.
+    EXPECT_THROW(OisSwap(kNotional, 0.07, 364, 28, SwapType::Payer, "TIIE-F",
+                         DayCountConvention::ACT_ACT_ISDA), std::invalid_argument);
 }
 
 // ---------------------------------------------------------------------------
@@ -335,6 +338,7 @@ TEST(OisSwapAged, NewConstructorValidates) {
     EXPECT_THROW(make(kNotional, 0, {28}, 1.0001),          std::invalid_argument);   // == 1 if startDays >= 0
     EXPECT_THROW(make(kNotional, 7, {28}, 1.0001),          std::invalid_argument);
     EXPECT_THROW(make(kNotional, 0, {28}, 1.0, DayCountConvention::THIRTY_360), std::invalid_argument);
+    EXPECT_THROW(make(kNotional, 0, {28}, 1.0, DayCountConvention::ACT_ACT_ISDA), std::invalid_argument);
 }
 
 // ---------------------------------------------------------------------------

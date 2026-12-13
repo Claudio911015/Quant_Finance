@@ -76,16 +76,8 @@ TEST(DayCount, YearFractionACT365) {
     EXPECT_NEAR(yearFraction(182, DayCountConvention::ACT_365), 182.0 / 365.0, 1e-12);
 }
 
-TEST(DayCount, YearFractionACTACT_LeapYear) {
-    // 366 days in a leap year / 366 = 1.0
-    EXPECT_DOUBLE_EQ(yearFraction(366, DayCountConvention::ACT_ACT_ISDA, 366), 1.0);
-    // 90 days in a non-leap year
-    EXPECT_NEAR(yearFraction(90, DayCountConvention::ACT_ACT_ISDA, 365), 90.0 / 365.0, 1e-12);
-}
-
-TEST(DayCount, YearFractionACTACT_BadDaysInYear) {
-    EXPECT_THROW(yearFraction(90, DayCountConvention::ACT_ACT_ISDA, 0),
-                 std::invalid_argument);
+TEST(DayCount, YearFractionACTACTFromDaysThrows) {
+    EXPECT_THROW(yearFraction(366, DayCountConvention::ACT_ACT_ISDA), std::logic_error);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

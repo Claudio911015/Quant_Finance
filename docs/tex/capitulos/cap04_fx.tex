@@ -103,7 +103,10 @@ extrapolación es plana \emph{en volatilidad} tanto antes del primer plazo como 
 en varianza. (El comentario de contrato de la clase \texttt{VolSurface} decía «flat extrapolation on w»; el
 código hace lo descrito aquí y el comentario se corrigió: hallazgo H16 de \texttt{HALLAZGOS.md}.) El constructor rechaza volatilidades no positivas, pilares no crecientes, menos de dos plazos o
 dos strikes, y varianza total decreciente en el plazo en algún strike de la rejilla
-(\codigo{src/termstructure/volsurface.cpp}{VolSurface::validate}). El entorno de mercado prefiere la superficie
+(\codigo{src/termstructure/volsurface.cpp}{VolSurface::validate}). La lectura repite las dos comprobaciones en
+el strike pedido: lanza \texttt{std::invalid\_argument} si algún $\sigma_i(\K)$ no es finito o es $\le 0$ (el
+\emph{spline} cúbico puede serlo entre pilares) o si $w_i(\K)<w_{i-1}(\K)-10^{-12}$ para algún $i$, aunque el
+plazo pedido no caiga en ese tramo (\codigo{src/termstructure/volsurface.cpp}{VolSurface::vol}). El entorno de mercado prefiere la superficie
 al escalar plano cuando hay una registrada
 (\codigo{src/core/market_environment.cpp}{MarketEnvironment::volatility}).
 

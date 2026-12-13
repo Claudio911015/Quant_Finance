@@ -106,6 +106,22 @@ CalibrationResult HestonCalibrator::calibrate(
         }
     }
 
+    // Quotes whose IV cannot be inverted have no IV to compare and no vega to
+    // weight by. In IV space, or in Price space with vegaWeighted, they are
+    // excluded from the objective, from counted and from the RMSE. Plain
+    // Price-space fits keep them, as before.
+    const bool dropUninvertible =
+        objective == CalibrationObjective::ImpliedVol || vegaWeighted;
+    std::vector<bool> used(n, true);
+    std::size_t nUsed = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        used[i] = marketIVok[i] || !dropUninvertible;
+        if (used[i]) ++nUsed;
+    }
+    if (nUsed == 0)
+        throw std::invalid_argument(
+            "HestonCalibrator::calibrate: no quote has an invertible implied vol");
+
     // Large-but-finite penalty steers the simplex away from un-priceable regions.
     constexpr double kPenalty = 1e6;
 
@@ -113,6 +129,7 @@ CalibrationResult HestonCalibrator::calibrate(
         HestonParams h = fromUnconstrained(y);
         double sse = 0.0;
         for (std::size_t i = 0; i < n; ++i) {
+            if (!used[i]) continue;   // un-invertible market quote: excluded
             instruments::OptionParams p = makeParams(quotes[i]);
             double modelPrice;
             try {
@@ -123,7 +140,6 @@ CalibrationResult HestonCalibrator::calibrate(
 
             double err;
             if (objective == CalibrationObjective::ImpliedVol) {
-                if (!marketIVok[i]) continue;   // un-invertible market quote: skip
                 double modelIV = 0.0;
                 if (!tryImpliedVol(p, modelPrice, modelIV)) {
                     sse += kPenalty;            // model price off the IV manifold
@@ -154,26 +170,24 @@ CalibrationResult HestonCalibrator::calibrate(
     double weightedSSE = 0.0;
     std::size_t counted = 0;
     for (std::size_t i = 0; i < n; ++i) {
-        instruments::OptionParams p = makeParams(quotes[i]);
-        double modelPrice = pricingengines::hestonPrice(p, fitted);
-
-        double rawErr;    // unweighted error, chosen space (for reporting)
-        double wErr;      // weighted error, chosen space (for RMSE)
-        if (objective == CalibrationObjective::ImpliedVol) {
-            double modelIV = 0.0;
-            if (marketIVok[i] && tryImpliedVol(p, modelPrice, modelIV)) {
-                rawErr = modelIV - marketIV[i];
-                wErr   = rawErr;
-                ++counted;
-                weightedSSE += wErr * wErr;
+        // NaN for excluded quotes and for quotes whose model IV is undefined.
+        double rawErr = std::nan("");   // unweighted error, chosen space (for reporting)
+        if (used[i]) {
+            instruments::OptionParams p = makeParams(quotes[i]);
+            double modelPrice = pricingengines::hestonPrice(p, fitted);
+            bool ok = true;
+            if (objective == CalibrationObjective::ImpliedVol) {
+                double modelIV = 0.0;
+                ok = tryImpliedVol(p, modelPrice, modelIV);
+                if (ok) rawErr = modelIV - marketIV[i];
             } else {
-                rawErr = std::nan("");   // undefined IV for this quote
+                rawErr = modelPrice - quotes[i].marketPrice;
             }
-        } else {
-            rawErr = modelPrice - quotes[i].marketPrice;
-            wErr   = rawErr * weight[i];
-            ++counted;
-            weightedSSE += wErr * wErr;
+            if (ok) {
+                const double wErr = rawErr * weight[i];   // weight is 1 in IV space
+                weightedSSE += wErr * wErr;
+                ++counted;
+            }
         }
         result.perQuoteErrors.push_back(rawErr);
     }

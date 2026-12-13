@@ -103,8 +103,8 @@ XccySwap::XccySwap(double notionalUsd, double fxRate, double spread, int startDa
         throw std::invalid_argument("XccySwap: accrued factors must be positive");
     if (startDays_ >= 0 && (accruedFactorUsd_ != 1.0 || accruedFactorMxn_ != 1.0))
         throw std::invalid_argument("XccySwap: accrued factors must be 1 when the period has not started");
-    if (dcc_ == math::DayCountConvention::THIRTY_360)
-        throw std::invalid_argument("XccySwap: 30/360 needs calendar dates and is not supported");
+    if (dcc_ == math::DayCountConvention::THIRTY_360 || dcc_ == math::DayCountConvention::ACT_ACT_ISDA)
+        throw std::invalid_argument("XccySwap: 30/360 and ACT/ACT ISDA need calendar dates and are not supported");
 }
 
 std::vector<XccyCashFlow> XccySwap::cashFlows(const core::MarketEnvironment& env) const

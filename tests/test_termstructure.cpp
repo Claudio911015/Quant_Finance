@@ -149,16 +149,27 @@ TEST(Bootstrap, SwapParRatesRecovered) {
         {3.00, 0.050, Inst::Swap, 2.0},
         {5.00, 0.052, Inst::Swap, 2.0},
     };
-    auto curve = bootstrap(instruments);
+    auto curve = bootstrap(instruments, InterpolationMethod::Linear);
 
     for (const auto& inst : instruments) {
         if (inst.type == Inst::Swap) {
             double recovered = qf::instruments::InterestRateSwap::parRate(
                 inst.maturity, inst.frequency, curve);
-            EXPECT_NEAR(recovered, inst.rate, 5e-4)
+            EXPECT_NEAR(recovered, inst.rate, 1e-10)
                 << "Par rate mismatch at T=" << inst.maturity;
         }
     }
+}
+
+TEST(Bootstrap, LogLinearIsRejected) {
+    std::vector<Inst> instruments = {
+        {0.50, 0.040, Inst::Deposit, 0},
+        {1.00, 0.045, Inst::Deposit, 0},
+        {2.00, 0.048, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(instruments, InterpolationMethod::LogLinear), std::invalid_argument);
+    EXPECT_NO_THROW(bootstrap(instruments, InterpolationMethod::Linear));
+    EXPECT_NO_THROW(bootstrap(instruments, InterpolationMethod::CubicSpline));
 }
 
 TEST(Bootstrap, FlatInputGivesFlatCurve) {
@@ -202,6 +213,51 @@ TEST(Bootstrap, UnsortedInstrumentsThrows) {
         {0.50, 0.04, Inst::Deposit, 0},
     };
     EXPECT_THROW(bootstrap(unsorted), std::invalid_argument);
+}
+
+TEST(Bootstrap, SwapAsFirstInstrumentThrows) {
+    // A swap with no earlier pillar cannot be stripped: rejected, not solved on a guessed curve.
+    std::vector<Inst> swapFirst = {
+        {2.00, 0.05, Inst::Swap, 2.0},
+        {3.00, 0.05, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(swapFirst), std::invalid_argument);
+}
+
+TEST(Bootstrap, NonPositiveSwapFrequencyThrows) {
+    std::vector<Inst> zeroFreq = {
+        {0.50, 0.04, Inst::Deposit, 0},
+        {2.00, 0.05, Inst::Swap, 0.0},
+    };
+    std::vector<Inst> negFreq = {
+        {0.50, 0.04, Inst::Deposit, 0},
+        {2.00, 0.05, Inst::Swap, -2.0},
+    };
+    EXPECT_THROW(bootstrap(zeroFreq), std::invalid_argument);
+    EXPECT_THROW(bootstrap(negFreq), std::invalid_argument);
+}
+
+TEST(Bootstrap, SwapMaturityOffPaymentGridThrows) {
+    // T = 1.25 with semi-annual payments is 2.5 periods: not on the 1/freq grid.
+    std::vector<Inst> offGrid = {
+        {0.50, 0.04, Inst::Deposit, 0},
+        {1.25, 0.05, Inst::Swap, 2.0},
+    };
+    EXPECT_THROW(bootstrap(offGrid), std::invalid_argument);
+}
+
+TEST(Bootstrap, NonPositiveOrNonFiniteInputThrows) {
+    // Two pillars are needed so the interpolator does not reject the input first.
+    std::vector<Inst> zeroMaturity = {
+        {0.00, 0.04, Inst::Deposit, 0},
+        {1.00, 0.05, Inst::Deposit, 0},
+    };
+    std::vector<Inst> nanRate = {
+        {0.50, std::nan(""), Inst::Deposit, 0},
+        {1.00, 0.05, Inst::Deposit, 0},
+    };
+    EXPECT_THROW(bootstrap(zeroMaturity), std::invalid_argument);
+    EXPECT_THROW(bootstrap(nanRate), std::invalid_argument);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

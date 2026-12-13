@@ -209,6 +209,18 @@ TEST(XccyBootstrap, RejectsBadSpotPointsPeriodOrSpread) {
                  std::invalid_argument);
 }
 
+TEST(XccyBootstrap, RejectsLogLinearInterpolation) {
+    // Forward points of -1 MXN put DF_MXN above 1, so both zero rates are negative: the log of a
+    // non-positive zero rate is NaN, so LogLinear must be refused up front, even with forwards only.
+    const YieldCurve usd = sofr(), proj = tiieF();
+    EXPECT_THROW(bootstrapXccyDiscount({{28, -1.0}, {84, -1.0}}, {}, kSpot, usd, proj, 28,
+                                       qf::math::DayCountConvention::ACT_360, InterpolationMethod::LogLinear),
+                 std::invalid_argument);
+    EXPECT_THROW(bootstrapXccyDiscount(demoForwards(), demoBasis(), kSpot, usd, proj, 28,
+                                       qf::math::DayCountConvention::ACT_360, InterpolationMethod::LogLinear),
+                 std::invalid_argument);
+}
+
 TEST(XccyBootstrap, ThrowsWhenABasisPillarHasNoSolution) {
     // A 500% spread cannot be offset by any zero rate in the search range.
     const YieldCurve usd = sofr(), proj = tiieF();

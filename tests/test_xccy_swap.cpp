@@ -336,4 +336,6 @@ TEST(XccySwap, ConstructorValidates) {
     EXPECT_THROW(build(1e7, 18.5, 0.0, 7, {28}, 1.0, 1.0001),    std::invalid_argument);
     EXPECT_THROW(build(1e7, 18.5, 0.0, 0, {28}, 1.0, 1.0, DayCountConvention::THIRTY_360),
                  std::invalid_argument);
+    EXPECT_THROW(build(1e7, 18.5, 0.0, 0, {28}, 1.0, 1.0, DayCountConvention::ACT_ACT_ISDA),
+                 std::invalid_argument);
 }

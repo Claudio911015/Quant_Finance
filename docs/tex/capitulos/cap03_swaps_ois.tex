@@ -62,9 +62,8 @@ El devengo de cada periodo se calcula sobre los días naturales reales:
 \end{equation}
 con $d_0=s$ (para un swap nuevo, $s=0$). La convención es un parámetro de
 \codigo{include/qf/instruments/ois_swap.hpp}{OisSwap} resuelto por
-\codigo{src/math/daycount.cpp}{yearFraction}: ACT/360 (por omisión), ACT/365 (divisor 365) o ACT/ACT ISDA, que
-en esta llamada usa el divisor 365 porque no se le pasa el número de días del año; 30/360 se rechaza con
-\texttt{std::invalid\_argument}. Ninguna llamada del backend cambia la convención, así que en la aplicación
+\codigo{src/math/daycount.cpp}{yearFraction}: ACT/360 (por omisión), o ACT/365 (divisor 365); 30/360 y
+ACT/ACT ISDA se rechazan con \texttt{std::invalid\_argument}, porque exigen fechas de calendario. Ninguna llamada del backend cambia la convención, así que en la aplicación
 siempre rige~\eqref{eq:cap03-tau} con divisor 360. Los periodos se arman en
 \codigo{src/instruments/ois_swap.cpp}{buildPeriods}.
 
@@ -210,7 +209,7 @@ En el periodo en curso ($s<0$) el cupón flotante de~\eqref{eq:cap03-cupon-flota
 devengado, $G$, y de la parte proyectada, $1/\DF{c}{d_1/365}$: capitalización geométrica entre ambas. El cupón
 fijo es el del periodo completo~\eqref{eq:cap03-cupon-fijo}, de modo que el valor es sucio (incluye el devengo
 transcurrido). Los constructores validan: nocional positivo, días de pago estrictamente crecientes y positivos,
-$s<d_1$, $G>0$, $G=1$ si $s\ge0$ y convención distinta de 30/360.
+$s<d_1$, $G>0$, $G=1$ si $s\ge0$ y convención distinta de 30/360 y de ACT/ACT ISDA.
 
 \subsection{Descuento con otra curva}\label{sec:cap03-colateral}
 
@@ -444,7 +443,7 @@ $\verif{cap03-pv-un-curva}{-386317.96}$~\MXN{} (descuento en TIIE-F) a $\verif{c
           inhábiles; los calendarios solo deciden si una fijación sin publicar es faltante. Los cupones de
           SOFR caen cada 365 días, no cada año calendario.
     \item No hay rezago de observación, desplazamiento del periodo de observación, bloqueo ni rezago de pago.
-          La aplicación solo usa ACT/360 (el instrumento acepta además ACT/365 y ACT/ACT con divisor 365).
+          La aplicación solo usa ACT/360 (el instrumento acepta además ACT/365).
     \item La parte proyectada del periodo en curso y los periodos futuros dependen de la curva del snapshot
           (datos sintéticos en \texttt{MX-DEMO}, capítulo~\ref{cap:datos}); no hay prima de riesgo de crédito ni
           ajustes de valuación (capítulo~\ref{cap:xva}).

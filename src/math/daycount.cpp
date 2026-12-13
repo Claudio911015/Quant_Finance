@@ -24,7 +24,7 @@ double periodFraction(double frequency, DayCountConvention dcc)
     throw std::logic_error("periodFraction: unhandled DayCountConvention");
 }
 
-double yearFraction(int actualDays, DayCountConvention dcc, int daysInYear)
+double yearFraction(int actualDays, DayCountConvention dcc)
 {
     switch (dcc) {
     case DayCountConvention::ACT_360:
@@ -32,9 +32,11 @@ double yearFraction(int actualDays, DayCountConvention dcc, int daysInYear)
     case DayCountConvention::ACT_365:
         return static_cast<double>(actualDays) / 365.0;
     case DayCountConvention::ACT_ACT_ISDA:
-        if (daysInYear <= 0)
-            throw std::invalid_argument("yearFraction: daysInYear must be positive");
-        return static_cast<double>(actualDays) / static_cast<double>(daysInYear);
+        // ACT/ACT ISDA splits the period by calendar year; a bare day count
+        // does not say where 31 December falls.
+        throw std::logic_error(
+            "yearFraction: ACT_ACT_ISDA requires calendar dates (it splits the period "
+            "by calendar year); a day count alone cannot give it.");
     case DayCountConvention::THIRTY_360:
         // Exact 30/360 requires start and end calendar dates (year, month, day)
         // to apply the 30-day-per-month adjustment. Accepting only an actual day

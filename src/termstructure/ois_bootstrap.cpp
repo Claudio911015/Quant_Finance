@@ -60,6 +60,10 @@ YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
         throw std::invalid_argument("bootstrapOis: quotes vector is empty");
     if (periodDays <= 0)
         throw std::invalid_argument("bootstrapOis: periodDays must be > 0");
+    if (accrualDcc == math::DayCountConvention::THIRTY_360 ||
+        accrualDcc == math::DayCountConvention::ACT_ACT_ISDA)
+        throw std::invalid_argument(
+            "bootstrapOis: 30/360 and ACT/ACT ISDA need calendar dates and are not supported");
     if (method == math::InterpolationMethod::LogLinear)
         throw std::invalid_argument(
             "bootstrapOis: LogLinear interpolation is not supported (it interpolates the log of the "
@@ -69,6 +73,9 @@ YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
     for (std::size_t i = 1; i < quotes.size(); ++i)
         if (quotes[i].days <= quotes[i - 1].days)
             throw std::invalid_argument("bootstrapOis: quote days must be strictly increasing");
+    for (const auto& q : quotes)
+        if (!std::isfinite(q.rate))
+            throw std::invalid_argument("bootstrapOis: quote rate must be finite");
 
     std::vector<double> mats, zeros;
     mats.reserve(quotes.size());
@@ -105,7 +112,9 @@ YieldCurve bootstrapOis(const std::vector<OisQuote>& quotes, int periodDays,
                 return q.rate * annuity - (1.0 - dfs.back());
             };
 
-            if (residual(kZeroLo) * residual(kZeroHi) > 0.0)
+            const double lo = residual(kZeroLo);
+            const double hi = residual(kZeroHi);
+            if (!std::isfinite(lo) || !std::isfinite(hi) || lo * hi > 0.0)
                 throw std::runtime_error("bootstrapOis: no zero rate solves the OIS at "
                                          + std::to_string(q.days) + " days");
             z = math::brent(residual, kZeroLo, kZeroHi, kSolveTol, kSolveMaxIt);
