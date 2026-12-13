@@ -153,7 +153,7 @@ public:
     /// Without this override, Instrument::pv() dispatches to Swap::calculatePV →
     /// Swap::npv (a single-curve leg difference that always values as payer,
     /// ignoring Payer/Receiver: through a const Swap&, a Receiver IRS gets the
-    /// opposite sign — out of scope here). This override makes the flagship IRS class return its true
+    /// opposite sign). This override makes the flagship IRS class return its true
     /// economic NPV through the generic Instrument interface (P5a wart fix).
     double calculatePV(const core::MarketEnvironment& env) const override { return npv(env); }
 
