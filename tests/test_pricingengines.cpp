@@ -6,6 +6,7 @@
 #include <qf/pricingengines/finite_difference.hpp>
 #include <qf/pricingengines/heston.hpp>
 #include <cmath>
+#include <stdexcept>
 
 using namespace qf::instruments;
 using namespace qf::pricingengines;
@@ -146,6 +147,12 @@ TEST(FiniteDifference, ExplicitImplicitCrankConverge) {
     EXPECT_NEAR(impPrice, bsPrice, 5e-2);   // Implicit: O(dt + dS^2)
     EXPECT_NEAR(expPrice, bsPrice, 5e-1);   // Explicit: coarser spatial grid
     EXPECT_LT(std::abs(cnPrice - bsPrice), std::abs(impPrice - bsPrice));
+}
+
+TEST(FiniteDifference, ExplicitRejectsUnstableGrid) {
+    // dt = T/nT = 1/1000 = 0.001: 0.001*(0.04*499^2 + 0.05) ≈ 9.96 > 1, el esquema explícito diverge
+    auto p = makeCall(100, 100, 0.05, 0.0, 0.20, 1.0);
+    EXPECT_THROW(finiteDifferenceBSPrice(p, 500, 1000, FDMethod::Explicit), std::invalid_argument);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
