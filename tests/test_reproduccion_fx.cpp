@@ -56,23 +56,18 @@ TEST(ReproduccionFx, Hull2021Ejemplo7_2TiposForward) {
 }
 
 // Hull 2021, cap. 7, Ejemplo 7.2, p. 190: valor presente de cada forward del swap (millones de USD):
-// -0.0677, -0.0629, +1.0934; total +0.9629. La institución recibe yenes y paga dólares: compra yenes
-// (Buy) con strike = dólares pagados / yenes recibidos. Tolerancia por flujo 5e-5: el libro publica
-// 4 decimales. Tolerancia del total 1.7e-4: los flujos salen con spot 1/110, pero el total publicado
-// corresponde al spot redondeado 0.009091 que imprime el libro; ese redondeo (1e-5 relativo sobre
-// una pata en yenes de 11.38) mueve el total 1.15e-4, más los 5e-5 de los 4 decimales.
+// -0.0677, -0.0629, +1.0934. La institución recibe yenes y paga dólares: compra yenes (Buy) con
+// strike = dólares pagados / yenes recibidos. Tolerancia 5e-5: el libro publica 4 decimales.
+// No se compara el total impreso, 0.9629: no reproduce ni la suma de los flujos publicados (0.9628)
+// ni el Ejemplo 7.3 (1252.01/110 - 10.4191 = 0.96281, hull2021.txt:9941).
 TEST(ReproduccionFx, Hull2021Ejemplo7_2ValorDeCadaForward) {
     const MarketEnvironment env = makeEnv(1.0 / 110.0, 0.025, 0.015);
     const double yen[3]    = {36.0, 36.0, 1236.0};
     const double dolar[3]  = {0.4, 0.4, 10.4};
     const double valor[3]  = {-0.0677, -0.0629, 1.0934};
-    double total = 0.0;
     for (int k = 1; k <= 3; ++k) {
         const FxForward fwd(yen[k - 1], dolar[k - 1] / yen[k - 1], 365 * k, FxSide::Buy,
                             "PAR", "DOM", "FOR");
-        const double v = fwd.npv(env);
-        EXPECT_NEAR(v, valor[k - 1], 5e-5) << "k=" << k;
-        total += v;
+        EXPECT_NEAR(fwd.npv(env), valor[k - 1], 5e-5) << "k=" << k;
     }
-    EXPECT_NEAR(total, 0.9629, 1.7e-4);
 }
