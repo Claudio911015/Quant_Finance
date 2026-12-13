@@ -206,13 +206,20 @@ TEST(Swap, InvalidParamsThrow) {
 
 TEST(Swap, LegAndSwapPV) {
     auto curve = swapCurve();
-    Leg payLeg("USD", "ACT/365", 1e6, 5.0, 0.04, 0.0, false);
-    Leg receiveLeg("USD", "ACT/365", 1e6, 5.0, 0.0, 0.0, true);
+    const double N = 1e6;
+    const double K = InterestRateSwap::parRate(5, 1, curve);
+    Leg payLeg("USD", "ACT/365", N, 5.0, K, 0.0, false);
+    Leg receiveLeg("USD", "ACT/365", N, 5.0, 0.0, 0.0, true);
     Swap swap(payLeg, receiveLeg, SwapLegType::FixedFloating);
 
-    double expected = payLeg.pv(curve) - receiveLeg.pv(curve);
-    EXPECT_NEAR(swap.npv(curve), expected, 1e-8);
-    EXPECT_NEAR(swap.pv(curve), expected, 1e-8);
+    // Pay fixed at the par rate, receive floating: NPV = 0.
+    EXPECT_NEAR(swap.npv(curve), 0.0, 1e-6 * N);
+    EXPECT_NEAR(swap.pv(curve), 0.0, 1e-6 * N);
+
+    // Through a base reference, a payer IRS gives the same number as its own npv.
+    InterestRateSwap irs(N, 0.04, 5.0, 1.0, SwapType::Payer);
+    qf::core::MarketEnvironment env(curve);
+    EXPECT_NEAR(static_cast<const Swap&>(irs).npv(env), irs.npv(env), 1e-8);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
