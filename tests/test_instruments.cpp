@@ -312,6 +312,19 @@ TEST(ScheduledLeg, AmortizingFloating) {
     EXPECT_NEAR(pv, expected, 1.0); // within $1
 }
 
+TEST(ScheduledLeg, SpreadOnFixedLegThrows) {
+    std::vector<PeriodSpec> sched = {{1.0, 1.0, 1e6}, {2.0, 1.0, 1e6}};
+    EXPECT_THROW(ScheduledLeg(0.04, true, 0.01, sched), std::invalid_argument);
+    EXPECT_NO_THROW(ScheduledLeg(0.04, true, 0.0, sched));
+}
+
+TEST(ScheduledLeg, FixedRateOnFloatingLegThrows) {
+    std::vector<PeriodSpec> sched = {{1.0, 1.0, 1e6}, {2.0, 1.0, 1e6}};
+    EXPECT_THROW(ScheduledLeg(0.04, false, sched), std::invalid_argument);
+    EXPECT_THROW(ScheduledLeg(0.04, false, 0.01, sched), std::invalid_argument);
+    EXPECT_NO_THROW(ScheduledLeg(0.0, false, sched));
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // ScheduledSwap tests
 // ═══════════════════════════════════════════════════════════════════════════
