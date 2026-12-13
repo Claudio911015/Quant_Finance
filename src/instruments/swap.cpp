@@ -268,8 +268,6 @@ ScheduledLeg::ScheduledLeg(double fixedRate, bool paysFixed, double spread,
     : fixedRate_(fixedRate), spread_(spread), paysFixed_(paysFixed),
       schedule_(std::move(schedule)), keys_(std::move(keys))
 {
-    // A fixed leg ignores the spread and a floating leg ignores the fixed rate, so
-    // accepting them would silently drop user input.
     if (paysFixed_ && spread_ != 0.0)
         throw std::invalid_argument("ScheduledLeg: a fixed leg cannot carry a spread");
     if (!paysFixed_ && fixedRate_ != 0.0)
