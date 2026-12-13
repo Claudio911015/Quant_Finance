@@ -764,9 +764,7 @@ el capítulo~\ref{cap:validacion} compara otros siete productos y no incluye el 
 \subsection{El calculador anterior frente a la forma cerrada}\label{sec:cap14-sesgo}
 
 El diseño pedía comparar el CVA del motor nuevo con el de \texttt{CVACalculator} para un swap fresco a la par. El
-\emph{calculador anterior} queda por encima de la forma cerrada. Hasta el ticket T-0130,
-\texttt{HullWhite::simulate} derivaba numéricamente el forward de la curva y con pendiente la diferencia era de
-$7.31\,\%$; hoy simula con la transición exacta (capítulo~\ref{cap:hull-white}).
+\emph{calculador anterior} queda por encima de la forma cerrada.
 La tabla~\ref{tab:cap14-sesgo} reproduce la medición (swap pagador de $10^{8}$ a 5 años con pagos cada 28 días,
 intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago; cada motor valúa el swap a su propia tasa par;
 el motor nuevo es la media de 10 motores de 500 trayectorias con su error estándar entre lotes, \texttt{CVACalculator} usa
@@ -784,7 +782,7 @@ Con pendiente & \verif{cap14-legacy-pend-exacto}{59594.96} & \verif{cap14-legacy
 \caption{CVA (\MXN) del swap fresco: forma cerrada, motor nuevo y \texttt{CVACalculator}. Tolerancias: $5\times10^{-3}$ en el
 exacto y en los sesgos, $0.5$ en las demás columnas.}\label{tab:cap14-sesgo}
 \end{table}
-La tasa corta ya coincide con el modelo: con 20000 trayectorias de \codigo{include/qf/models/hullwhite.hpp}{HullWhite}
+La tasa corta coincide con el modelo: con 20000 trayectorias de \codigo{include/qf/models/hullwhite.hpp}{HullWhite}
 (\texttt{simulate} en pasos de 1/252, semillas $1,\dots,20000$) sobre la curva con pendiente, la media
 a 4.4 años es $\verif{cap14-legacy-tasa-simulada}{0.073247}$ frente a la del modelo,
 $f(0,t)+\tfrac{\sigma^{2}}{2a^{2}}(1-e^{-at})^{2}=\verif{cap14-legacy-tasa-modelo}{0.073230}$ (recálculo, tolerancia $5\times10^{-7}$): una

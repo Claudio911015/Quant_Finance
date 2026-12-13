@@ -1043,14 +1043,10 @@ double closedFormCva(const YieldCurve& tiie, double rate) {
 TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
     // R2(d), tolerance max(5 % of the CVACalculator CVA, 3 standard errors) as specified.
     //
-    // Two choices that the plan text did not fix, both needed for the comparison to be about the model:
-    //  * Each engine prices the swap at ITS par rate. OisSwap accrues ACT/360; InterestRateSwap accrues 28/365
-    //    and runs its floating leg to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in
-    //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 14 %
-    //    (flat curve) and 17 % (sloped curve): a different swap, not a different model.
-    //  * Flat 7 % curve, as written before T-0130, when HullWhite::simulate differentiated the forward curve
-    //    and drifted on a sloped one (CVACalculator 63 952 then, 61 685 now; exact 59 595). The 14 % and 17 %
-    //    above were also measured before that fix.
+    // Each engine prices the swap at ITS par rate, which the plan text did not fix and the comparison needs to
+    // be about the model: OisSwap accrues ACT/360; InterestRateSwap accrues 28/365 and runs its floating leg
+    // to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in CVACalculator the payer is
+    // worth +0.4 % of the notional from the start: a different swap, not a different model.
     // CVACalculator is 3.5 % above the exact CVA of the engine's swap on the flat and on the sloped curve.
     // The two swaps differ; how much of the gap comes from that has not been isolated.
     const YieldCurve flat = flatTiieCurve(0.07);
@@ -1068,7 +1064,7 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
 
 TEST(ExposureEngine, CvaMatchesTheClosedFormOnFlatAndSlopedCurves) {
     // The exact CVA of the same swap, no Monte Carlo: the oracle that says which engine is right when the
-    // two disagree. It also covers the sloped test curve that the CVACalculator comparison cannot use.
+    // two disagree. It runs on the flat and on the sloped test curve.
     for (const YieldCurve& curve : {flatTiieCurve(0.07), tiieCurve()}) {
         const double rate = oisParRate(curve, freshPayDays());
         const BatchedCva engine = engineCvaInBatches(curve, rate);
