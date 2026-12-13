@@ -320,10 +320,9 @@ TEST(Heston, InvalidParamsThrow) {
 }
 
 TEST(Heston, MonteCarloInvalidParamsThrow) {
-    // hestonMonteCarlo debe validar los mismos parámetros que hestonPrice
     auto opt = makeCall(100, 100, 0.05, 0.0, 0.20, 1.0);
     EXPECT_THROW(hestonMonteCarlo(opt, makeHeston(0.04, 2.0, 0.04, 0.3, 1.5), 1000, 10, 42),
-                 std::invalid_argument);  // |rho| > 1 (antes devolvía NaN)
+                 std::invalid_argument);  // |rho| > 1
     EXPECT_THROW(hestonMonteCarlo(opt, makeHeston(0.04, 2.0, 0.04, 0.0, -0.5), 1000, 10, 42),
                  std::invalid_argument);  // sigma = 0
     EXPECT_THROW(hestonMonteCarlo(opt, makeHeston(0.0, 2.0, 0.04, 0.3, -0.5), 1000, 10, 42),
