@@ -254,6 +254,33 @@ TEST(BlackScholes, InvalidParamsThrow) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// Theta with vol = 0 (forward intrinsic): theta = -dV/dT per calendar day
+// ═══════════════════════════════════════════════════════════════════════════
+
+TEST(BlackScholes, ThetaZeroVolITMCallIsNegative) {
+    // V = S e^{-qT} - K e^{-rT}; theta = -dV/dT = (q S e^{-qT} - r K e^{-rT}) / 365 = -r K e^{-rT} / 365 here
+    auto res = blackScholes(makeCall(100, 50, 0.05, 0.0, 0.0, 1.0));
+    EXPECT_NEAR(res.theta, -50 * 0.05 * std::exp(-0.05) / 365.0, 1e-12);
+}
+
+TEST(BlackScholes, ThetaZeroVolITMPutIsPositive) {
+    // V = K e^{-rT} - S e^{-qT}; theta = -dV/dT = (r K e^{-rT} - q S e^{-qT}) / 365 = r K e^{-rT} / 365 here
+    auto res = blackScholes(makePut(50, 100, 0.05, 0.0, 0.0, 1.0));
+    EXPECT_NEAR(res.theta, 100 * 0.05 * std::exp(-0.05) / 365.0, 1e-12);
+}
+
+TEST(BlackScholes, ThetaZeroVolMatchesSmallVolLimit) {
+    // theta(sigma = 0) must agree with the sigma -> 0 limit of the vol > 0 formula
+    auto zero  = blackScholes(makeCall(100, 50, 0.05, 0.02, 0.0,  1.0));
+    auto small = blackScholes(makeCall(100, 50, 0.05, 0.02, 1e-6, 1.0));
+    EXPECT_NEAR(zero.theta, small.theta, 1e-6);
+
+    auto zeroP  = blackScholes(makePut(50, 100, 0.05, 0.02, 0.0,  1.0));
+    auto smallP = blackScholes(makePut(50, 100, 0.05, 0.02, 1e-6, 1.0));
+    EXPECT_NEAR(zeroP.theta, smallP.theta, 1e-6);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // Heston Model
 // ═══════════════════════════════════════════════════════════════════════════
 
