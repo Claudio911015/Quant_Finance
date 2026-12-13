@@ -136,10 +136,10 @@ TEST(HullWhite, InvalidParamsThrow) {
 TEST(HullWhite, SimulateRejectsInvalidTOrSteps) {
     auto curve = testCurve();
     HullWhite hw(0.1, 0.015, curve);
-    EXPECT_THROW(hw.simulate(1.0, 0), std::invalid_argument);    // steps=0
-    EXPECT_THROW(hw.simulate(1.0, -1), std::invalid_argument);   // steps<0 (antes: UB)
-    EXPECT_THROW(hw.simulate(0.0, 10), std::invalid_argument);   // T=0
-    EXPECT_THROW(hw.simulate(-1.0, 10), std::invalid_argument);  // T<0 (antes: NaN)
+    EXPECT_THROW(hw.simulate(1.0, 0), std::invalid_argument);
+    EXPECT_THROW(hw.simulate(1.0, -1), std::invalid_argument);
+    EXPECT_THROW(hw.simulate(0.0, 10), std::invalid_argument);
+    EXPECT_THROW(hw.simulate(-1.0, 10), std::invalid_argument);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
