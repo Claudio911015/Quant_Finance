@@ -17,9 +17,13 @@ Interpolator::Interpolator(std::vector<double> x, std::vector<double> y,
             throw std::invalid_argument("Interpolator: x must be strictly increasing");
 
     // Log-linear: store log(y) internally, exponentiate on output
-    if (method_ == InterpolationMethod::LogLinear)
+    if (method_ == InterpolationMethod::LogLinear) {
+        for (double v : y_)
+            if (!(std::isfinite(v) && v > 0.0))
+                throw std::invalid_argument("Interpolator: LogLinear requires finite y > 0");
         for (auto& v : y_)
             v = std::log(v);
+    }
 
     // Cubic spline: compute second derivatives via Thomas algorithm (natural BC)
     if (method_ == InterpolationMethod::CubicSpline) {
@@ -65,6 +69,9 @@ Interpolator::Interpolator(std::vector<double> x, std::vector<double> y,
 
 double Interpolator::operator()(double x) const
 {
+    if (std::isnan(x))
+        throw std::invalid_argument("Interpolator: x is NaN");
+
     if (x <= x_.front()) return (method_ == InterpolationMethod::LogLinear) ? std::exp(y_.front()) : y_.front();
     if (x >= x_.back())  return (method_ == InterpolationMethod::LogLinear) ? std::exp(y_.back())  : y_.back();
 

@@ -79,6 +79,15 @@ TEST(Interpolation, LogLinearExactAtKnots) {
     EXPECT_NEAR(interp(3.0), y[2], 1e-10);
 }
 
+TEST(Interpolation, LogLinearRejectsNonPositiveY) {
+    EXPECT_THROW(Interpolator({1, 2}, {1, -1}, InterpolationMethod::LogLinear), std::invalid_argument);
+    EXPECT_THROW(Interpolator({1, 2}, {1, 0}, InterpolationMethod::LogLinear), std::invalid_argument);
+}
+
+TEST(Interpolation, NaNQueryThrows) {
+    EXPECT_THROW(Interpolator({0, 1}, {0, 1})(std::nan("")), std::invalid_argument);
+}
+
 TEST(Interpolation, InvalidInputThrows) {
     EXPECT_THROW(Interpolator({1.0}, {1.0}), std::invalid_argument);          // < 2 points
     EXPECT_THROW(Interpolator({2.0, 1.0}, {1.0, 2.0}), std::invalid_argument); // not sorted
