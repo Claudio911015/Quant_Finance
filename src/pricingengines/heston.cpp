@@ -42,18 +42,25 @@ static std::complex<double> charFunc(
     return std::exp(C + D * h.v0 + I * phi * std::log(S));
 }
 
+// ── Parameter validation shared by hestonPrice and hestonMonteCarlo ──────────
+
+static void validateHeston(const HestonParams& heston, const char* who)
+{
+    if (heston.v0 <= 0.0 || heston.theta <= 0.0 || heston.kappa <= 0.0)
+        throw std::invalid_argument(std::string(who) + ": invalid Heston parameters");
+    if (heston.sigma <= 0.0)
+        throw std::invalid_argument(std::string(who) + ": vol of vol must be positive");
+    if (std::abs(heston.rho) > 1.0)
+        throw std::invalid_argument(std::string(who) + ": |rho| must be <= 1");
+}
+
 // ── Semi-analytical Heston price ─────────────────────────────────────────────
 
 double hestonPrice(const instruments::OptionParams& opt, const HestonParams& heston)
 {
     if (opt.spot <= 0.0 || opt.strike <= 0.0 || opt.maturity <= 0.0)
         throw std::invalid_argument("hestonPrice: invalid option parameters");
-    if (heston.v0 <= 0.0 || heston.theta <= 0.0 || heston.kappa <= 0.0)
-        throw std::invalid_argument("hestonPrice: invalid Heston parameters");
-    if (heston.sigma <= 0.0)
-        throw std::invalid_argument("hestonPrice: vol of vol must be positive");
-    if (std::abs(heston.rho) > 1.0)
-        throw std::invalid_argument("hestonPrice: |rho| must be <= 1");
+    validateHeston(heston, "hestonPrice");
 
     using cx = std::complex<double>;
     const cx I(0.0, 1.0);
@@ -93,6 +100,7 @@ double hestonMonteCarlo(const instruments::OptionParams& opt,
         throw std::invalid_argument("hestonMonteCarlo: nPaths and nSteps must be positive");
     if (opt.spot <= 0.0 || opt.strike <= 0.0 || opt.maturity <= 0.0)
         throw std::invalid_argument("hestonMonteCarlo: invalid option parameters");
+    validateHeston(h, "hestonMonteCarlo");
 
     std::mt19937_64 rng(seed);
     std::normal_distribution<double> N(0.0, 1.0);
