@@ -19,13 +19,16 @@
   gap: var(--space-2);
   height: var(--topbar-h);
   padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--border);
+  background: var(--label);
+  color: #000;
 }
 
 .shell__brand-name {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .shell__nav {
@@ -38,6 +41,8 @@
   color: var(--text-dim);
   font-size: var(--fs-xs);
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .shell__nav > .shell__caption {
@@ -48,7 +53,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 32px;
+  height: 30px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--fs-sm);
   padding: 0 var(--space-4);
   border-left: 2px solid transparent;
   color: var(--text-dim);
@@ -60,14 +68,14 @@
 }
 
 .shell__link.active {
-  background: var(--accent-soft);
-  border-left-color: var(--accent);
-  color: var(--text);
-  font-weight: 500;
+  background: var(--label-soft);
+  border-left-color: var(--label);
+  color: var(--label);
+  font-weight: 600;
 }
 
 .shell__link.active .shell__icon {
-  color: var(--accent);
+  color: var(--label);
 }
 
 .shell__icon {
@@ -138,6 +146,8 @@
   color: var(--warn);
   font-size: var(--fs-xs);
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   cursor: help;
 }
@@ -200,4 +210,117 @@
   padding: var(--space-4);
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+/* Móvil y tabletas en vertical: la navegación pasa a una franja superior desplazable y las
+   pantallas se apilan en una columna. Las reglas genéricas sobre `.shell__main` cubren los
+   layouts de varias columnas de cada pantalla sin tocar sus hojas de estilo; las tablas de AG Grid
+   conservan su desplazamiento horizontal propio. */
+@media (max-width: 820px) {
+  #root {
+    min-width: 0;
+  }
+
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .shell__sidebar {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .shell__brand {
+    flex: none;
+    padding: 0 var(--space-3);
+  }
+
+  .shell__brand-name {
+    display: none;
+  }
+
+  .shell__nav {
+    flex-direction: row;
+    min-width: 0;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shell__nav > .shell__caption {
+    display: none;
+  }
+
+  .shell__link {
+    flex: none;
+    height: var(--topbar-h);
+    gap: 6px;
+    padding: 0 var(--space-3);
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .shell__link.active {
+    border-bottom-color: var(--label);
+  }
+
+  .shell__body {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .shell__topbar {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .shell__topbar .shell__field {
+    flex: 1 1 100%;
+  }
+
+  .shell__topbar .shell__field > .shell__caption,
+  .shell__palette-btn {
+    display: none;
+  }
+
+  .shell__select {
+    flex: 1;
+    max-width: none;
+  }
+
+  .shell__main {
+    padding: var(--space-3);
+  }
+
+  /* Toda rejilla de la aplicación a una columna (las internas de AG Grid no se tocan). */
+  .shell__main :not([class*='ag-']) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .shell__main [class*='__'] {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  /* La lista de productos de Pricers pasa a una franja desplazable sobre el formulario. */
+  .pricers__list {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+  }
+
+  .pricers__list > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Las tablas HTML anchas se desplazan dentro de su caja en vez de cortarse. */
+  .shell__main table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
 }

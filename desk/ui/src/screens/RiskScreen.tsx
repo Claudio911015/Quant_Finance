@@ -249,7 +249,7 @@ const gridTheme = themeQuartz.withParams({
   foregroundColor: 'var(--text)',
   borderColor: 'var(--border)',
   headerBackgroundColor: 'var(--bg)',
-  headerTextColor: 'var(--text-dim)',
+  headerTextColor: 'var(--label)',
   rowHoverColor: 'var(--bg-hover)',
   fontFamily: 'var(--font-sans)',
   fontSize: 12,

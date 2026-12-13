@@ -34,7 +34,7 @@ const theme = themeQuartz.withPart(colorSchemeDark).withParams({
   foregroundColor: 'var(--text)',
   borderColor: 'var(--border)',
   headerBackgroundColor: 'var(--bg-elev)',
-  headerTextColor: 'var(--text-dim)',
+  headerTextColor: 'var(--label)',
   rowHoverColor: 'var(--bg-hover)',
   accentColor: 'var(--accent)',
   fontFamily: 'var(--font-sans)',
@@ -44,7 +44,7 @@ const theme = themeQuartz.withPart(colorSchemeDark).withParams({
   rowHeight: 26,
   headerHeight: 28,
   spacing: 6,
-  wrapperBorderRadius: 4,
+  wrapperBorderRadius: 0,
 });
 
 const numberCell = { type: 'rightAligned', cellClass: 'num' } as const;

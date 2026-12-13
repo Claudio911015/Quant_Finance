@@ -32,13 +32,13 @@ const gridTheme = themeQuartz.withPart(colorSchemeDark).withParams({
   foregroundColor: 'var(--text)',
   borderColor: 'var(--border)',
   headerBackgroundColor: 'var(--bg)',
-  headerTextColor: 'var(--text-dim)',
+  headerTextColor: 'var(--label)',
   accentColor: 'var(--accent)',
   fontFamily: 'var(--font-sans)',
   fontSize: 12,
   rowHeight: 28,
   headerHeight: 28,
-  wrapperBorderRadius: 4,
+  wrapperBorderRadius: 0,
 });
 
 // Las cotizaciones viajan en decimal y se editan en %; el redondeo evita 6.750000000000001.
