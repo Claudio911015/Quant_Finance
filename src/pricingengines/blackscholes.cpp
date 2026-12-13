@@ -124,6 +124,8 @@ BlackScholesEngine::BlackScholesEngine(instruments::OptionParams params, std::st
     : params_(std::move(params)), ticker_(std::move(ticker)) {}
 
 double BlackScholesEngine::price(const core::MarketEnvironment& env) const {
+    if (params_.exercise != instruments::ExerciseType::European)
+        throw std::invalid_argument("BlackScholesEngine: only European supported");
     auto p = detail::resolveEquityParams(params_, ticker_, env);
     return blackScholes(p).price;
 }

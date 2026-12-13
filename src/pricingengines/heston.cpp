@@ -133,6 +133,8 @@ HestonEngine::HestonEngine(instruments::OptionParams opt, HestonParams heston,
     : opt_(std::move(opt)), heston_(std::move(heston)), ticker_(std::move(ticker)) {}
 
 double HestonEngine::price(const core::MarketEnvironment& env) const {
+    if (opt_.exercise != instruments::ExerciseType::European)
+        throw std::invalid_argument("HestonEngine: only European supported");
     auto [spot, rate] = detail::resolveSpotAndRate(
         opt_.spot, opt_.riskFreeRate, opt_.maturity, ticker_, env);
     auto p = opt_;
