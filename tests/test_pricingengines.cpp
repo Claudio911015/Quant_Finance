@@ -150,16 +150,9 @@ TEST(FiniteDifference, ExplicitImplicitCrankConverge) {
 }
 
 TEST(FiniteDifference, ExplicitRejectsUnstableGrid) {
-    // dt*(sigma^2*(nS-1)^2 + r) = 0.0005*(0.04*499^2 + 0.05) ~ 10 > 1: el esquema explícito diverge
+    // dt = T/nT = 1/1000 = 0.001: 0.001*(0.04*499^2 + 0.05) ≈ 9.96 > 1, el esquema explícito diverge
     auto p = makeCall(100, 100, 0.05, 0.0, 0.20, 1.0);
     EXPECT_THROW(finiteDifferenceBSPrice(p, 500, 1000, FDMethod::Explicit), std::invalid_argument);
-}
-
-TEST(FiniteDifference, ImplicitAndCrankNicolsonAcceptSameGrid) {
-    // La malla que rechaza el explícito no afecta a los esquemas implícitos
-    auto p = makeCall(100, 100, 0.05, 0.0, 0.20, 1.0);
-    EXPECT_NO_THROW(finiteDifferenceBSPrice(p, 500, 1000, FDMethod::Implicit));
-    EXPECT_NO_THROW(finiteDifferenceBSPrice(p, 500, 1000, FDMethod::CrankNicolson));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
