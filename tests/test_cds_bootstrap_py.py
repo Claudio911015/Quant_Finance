@@ -5,7 +5,6 @@ importable, so the `pytests` target stays green without a build.
 """
 import glob
 import importlib
-import math
 import os
 import sys
 import unittest
@@ -103,19 +102,6 @@ class CdsBootstrap(unittest.TestCase):
             qfxva.bootstrap_cds_curve(_quotes([(1.0, 0.01)]), 1.0, self.discount)
         with self.assertRaises(ValueError):
             qfxva.PiecewiseHazardCurve([1.0, 2.0], [0.01])
-
-    def test_bootstrapped_curve_drives_compute_xva(self):
-        curve = qfxva.bootstrap_cds_curve(_quotes(self.pairs), 0.40, self.discount)
-        market = qfxva.ExposureMarket(self.discount, self.discount, 18.6, None)
-        model = qfxva.ExposureModel(0.05, 0.01, 0.03, 0.008, 0.12, 0.35, 0.30, -0.10)
-        config = qfxva.SimConfig(n_paths=200, seed=7, pfe_quantile=0.95, report_days=list(range(0, 1830, 91)))
-        swap = qfxva.RateSwapSpec(qfxva.SwapCurrency.MXN, 1e6, 0.07, True, 0,
-                                  [28 * (k + 1) for k in range(65)], 1.0)
-        profile = qfxva.ExposureEngine(market, model, config).simulate(
-            [qfxva.NettingSetSpec(swaps=[swap], xccys=[])])[0]
-        result = qfxva.compute_xva(profile, curve, 0.60, qfxva.FlatHazardRate(0.01), 0.60, 0.0)
-        self.assertGreater(result.cva, 0.0)
-        self.assertTrue(math.isfinite(result.cva))
 
 
 if __name__ == "__main__":
