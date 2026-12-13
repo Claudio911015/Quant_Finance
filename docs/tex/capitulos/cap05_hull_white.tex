@@ -392,31 +392,6 @@ fecha de valuación), con fronteras desde $12/365$ hasta $264/365$ años. El cap
 (ambos con tolerancia absoluta $10^{-4}$); el script comprueba además que el envejecido es la suma de los
 nueve caplets calculados con la ecuación~\eqref{eq:cap05-caplet}.
 
-\subsection{Media de la tasa corta simulada}
-
-Curva lineal en tasa cero con pilares $0.5$, $1$, $2$, $5$ y $10$ años al $3$, $3.5$, $4$, $4.5$ y $5\,\%$,
-$\hwa=0.1$, $\hwsig=0.015$, $T=1$, $252$ pasos y $20\,000$ trayectorias (semillas $1,\dots,20000$). Brigo y
-Mercurio no publican cifras para este cálculo: la referencia externa es QuantLib
-(\texttt{HullWhiteProcess::expectation}, curva \texttt{ZeroCurve} con Actual/360). La columna $\alpha$ es el
-recálculo de la ecuación~\eqref{eq:cap05-alpha} con la forward analítica $\zr{c}{t}+t\,\partial_t\zr{c}{t^+}$.
-\begin{table}[ht]
-\centering
-\begin{tabular}{lrrr}
-\toprule
-$t$ (años) & $\alpha(t)$ & Media simulada & QuantLib \\
-\midrule
-$0.25$ & \verif{cap05-sim-alpha-025}{0.0300069} & \verif{cap05-sim-media-025}{0.0299493} & \verif{cap05-sim-ql-025}{0.0300069} \\
-$0.5$ (pilar) & \verif{cap05-sim-alpha-050}{0.0350268} & \verif{cap05-sim-media-050}{0.0349703} & \verif{cap05-sim-ql-050}{0.0325270} \\
-$0.75$ & \verif{cap05-sim-alpha-075}{0.0400587} & \verif{cap05-sim-media-075}{0.0399240} & \verif{cap05-sim-ql-075}{0.0400587} \\
-$1$ (pilar) & \verif{cap05-sim-alpha-100}{0.0401019} & \verif{cap05-sim-media-100}{0.0399693} & \verif{cap05-sim-ql-100}{0.0426018} \\
-\bottomrule
-\end{tabular}
-\caption{Media de $r(t)$. Tolerancias: media simulada a menos de $4$ errores estándar de $\alpha$ (el error
-estándar va de $0.5$ a $1.0~\pb$); QuantLib a menos de $10^{-7}$ de $\alpha$ fuera de los pilares.}\label{tab:cap05-simulacion}
-\end{table}
-En los pilares QuantLib no coincide porque su forward instantánea es una diferencia centrada: promedia los dos
-lados del salto ($3.25\,\%$ en $t=0.5$ frente a $3.5\,\%$ por la derecha; $4.25\,\%$ en $t=1$ frente a $4\,\%$).
-
 % -------------------------------------------------------------------------------------------------
 \section{Validación}\label{sec:cap05-validacion}
 
