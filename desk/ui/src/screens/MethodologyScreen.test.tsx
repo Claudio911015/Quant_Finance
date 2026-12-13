@@ -394,11 +394,16 @@ describe('MethodologyScreen', () => {
       expect(xvaRow('XVA incremental')).toContain('mismas trayectorias');
     });
 
-    it('declara que el calculador de CVA anterior se retiró por un sesgo medido', () => {
+    it('declara que el calculador de CVA anterior se retiró y por qué causas', () => {
       renderScreen();
-      expect(xvaRow('Motor anterior retirado')).toContain('Se retiró de la biblioteca C++');
-      expect(xvaRow('Motor anterior retirado')).toContain('+7 %');
-      expect(xvaRow('Motor anterior retirado')).toContain('curva con pendiente');
+      const row = xvaRow('Motor anterior retirado');
+      expect(row).toContain('se retiraron de la biblioteca C++');
+      expect(row).toContain('valuaban mal los swaps entre fechas de pago');
+      expect(row).toContain('no descontaban la exposición a hoy');
+      expect(row).toContain('simulaban la tasa corta con sesgo');
+      expect(row).toContain('11.49 pb');
+      expect(row).toContain('curva con pendiente');
+      expect(row).not.toContain('+7 %');
     });
 
     it('declara que las curvas de crédito son sintéticas y su método', () => {

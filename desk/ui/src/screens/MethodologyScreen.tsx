@@ -468,7 +468,7 @@ const XVA_SECTIONS: Section[] = [
       },
       {
         label: 'Motor anterior retirado',
-        text: 'El calculador de CVA anterior (swaps frescos de pagos regulares en una sola moneda, con la deriva del Hull-White sacada de una derivada numérica del forward) quedó fuera de uso en el desk por un sesgo medido: con una curva con pendiente su CVA queda +7 % sobre el valor exacto (+3.5 % con curva plana), porque la tasa corta media simulada sube por encima de la del modelo. Se retiró de la biblioteca C++ y de sus bindings de Python.',
+        text: 'El calculador de CVA anterior (swaps de pagos regulares en una sola moneda) y su simulación de exposición se retiraron de la biblioteca C++ y de sus bindings de Python por tres causas: valuaban mal los swaps entre fechas de pago, no descontaban la exposición a hoy y simulaban la tasa corta con sesgo (esquema de Euler, con la deriva sacada de una derivada numérica del forward). El sesgo medido: sobre una curva con pendiente, la tasa corta media simulada queda 11.49 pb por encima de la del modelo a 4.4 años.',
       },
       {
         label: 'Curvas de crédito',

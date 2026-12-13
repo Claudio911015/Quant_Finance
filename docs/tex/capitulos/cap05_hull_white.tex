@@ -439,7 +439,7 @@ nueve caplets calculados con la ecuación~\eqref{eq:cap05-caplet}.
           ningún caplet usa una fijación publicada. Al envejecer, el caplet ya fijado sale del PV y no se
           liquida (Metodología, «Bono y cap/floor envejecidos»).
     \item $\hwtheta$ se aproxima con diferencias finitas y la simulación es un esquema de Euler sin garantía de
-          reproducir la curva; solo importa para el calculador de CVA anterior, que el desk ya no llama, y no para los precios de este capítulo.
+          reproducir la curva; afecta a las trayectorias de \texttt{simulate} (el calculador de CVA anterior, que las usaba, se retiró) y no a los precios de este capítulo.
     \item $\hwa>0$, $\hwsig>0$, nocional y strike positivos; el constructor lanza excepción en caso contrario.
     \item La gráfica de payoff de la swaption en la interfaz es de presentación: se calcula en el navegador
           (\codigo{desk/ui/src/screens/pricers/PricerChart.tsx}{swaptionPayoffSeries}) con una anualidad aproximada,
