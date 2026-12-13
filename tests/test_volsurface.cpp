@@ -4,6 +4,7 @@
 #include <qf/pricingengines/blackscholes.hpp>
 #include <qf/instruments/option.hpp>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -272,4 +273,71 @@ TEST(VolSurface, FromQuotesMergesFloatingPointNoisyPillars)
     EXPECT_EQ(s.maturities().size(), 2u);
     EXPECT_EQ(s.strikes().size(), 2u);
     EXPECT_NEAR(s.vol(100.0, 0.5), trueVol, 1e-3);
+}
+
+// ── Non-finite inputs are rejected (not silently accepted as a vol or a price) ──
+namespace {
+
+// 2x2 chain (maturities 0.5, 1.0; strikes 90, k2) priced at 22% vol, except the cell at
+// maturity row `overrideRow` and strike column 1 (k2), which carries `overridePrice`.
+// Callers choose the row so the bad price lands where the calendar guard cannot fire first.
+std::vector<OptionQuote> chainWithOverride(std::size_t overrideRow, double k2, double overridePrice)
+{
+    const double spot = 100.0, r = 0.03, q = 0.01;
+    const std::vector<double> mats = {0.5, 1.0};
+    const std::vector<double> ks   = {90.0, k2};
+    std::vector<OptionQuote> quotes;
+    for (std::size_t i = 0; i < mats.size(); ++i)
+        for (std::size_t j = 0; j < ks.size(); ++j) {
+            OptionParams p;
+            p.spot = spot; p.strike = ks[j]; p.riskFreeRate = r; p.dividendYield = q;
+            p.volatility = 0.22; p.maturity = mats[i]; p.type = OptionType::Call;
+            p.exercise = ExerciseType::European;
+            const bool isOverride = (i == overrideRow && j == 1);
+            const double px = isOverride ? overridePrice
+                                         : qf::pricingengines::blackScholes(p).price;
+            quotes.push_back({ks[j], mats[i], OptionType::Call, px});
+        }
+    return quotes;
+}
+
+} // namespace
+
+// ── Constructor rejects a NaN vol (the calendar guard is blind to NaN, so it must be explicit) ──
+TEST(VolSurface, RejectsNaNVolInConstructor)
+{
+    std::vector<double> maturities = {0.5, 1.0};
+    std::vector<double> strikes    = {90.0, 100.0};
+    std::vector<std::vector<double>> vols = {{0.2, std::numeric_limits<double>::quiet_NaN()},
+                                             {0.2, 0.2}};
+    EXPECT_THROW(VolSurface(maturities, strikes, vols), std::invalid_argument);
+}
+
+// ── Constructor rejects a +inf vol ──
+// The infinity sits in the last maturity row so the calendar guard does not throw first.
+TEST(VolSurface, RejectsInfiniteVolInConstructor)
+{
+    std::vector<double> maturities = {0.5, 1.0};
+    std::vector<double> strikes    = {90.0, 100.0};
+    std::vector<std::vector<double>> vols = {{0.2, 0.2},
+                                             {0.2, std::numeric_limits<double>::infinity()}};
+    EXPECT_THROW(VolSurface(maturities, strikes, vols), std::invalid_argument);
+}
+
+// ── fromQuotes rejects a NaN market price (brent would return a 500 % vol without error) ──
+// The NaN sits in the last maturity row (T=1.0), strike 110. Its inverted vol would be 5.0,
+// which passes the calendar guard (w grows with T), so only the price check can throw here.
+TEST(VolSurface, FromQuotesRejectsNaNPrice)
+{
+    const auto quotes = chainWithOverride(1, 110.0, std::numeric_limits<double>::quiet_NaN());
+    EXPECT_THROW(VolSurface::fromQuotes(100.0, 0.03, 0.01, quotes), std::invalid_argument);
+}
+
+// ── fromQuotes rejects a zero price on a deep OTM call (inversion would return ~1e-6 vol) ──
+// The zero sits at strike 500 in the first maturity row (T=0.5). Its inverted vol (~1e-6)
+// passes the calendar guard (w rises from ~0 to 0.0484 at T=1.0), so only the price check can throw.
+TEST(VolSurface, FromQuotesRejectsZeroPriceOTMCall)
+{
+    const auto quotes = chainWithOverride(0, 500.0, 0.0);
+    EXPECT_THROW(VolSurface::fromQuotes(100.0, 0.03, 0.01, quotes), std::invalid_argument);
 }
