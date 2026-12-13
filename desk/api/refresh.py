@@ -58,7 +58,7 @@ def _refresh(conn, config: Mapping[str, Any]) -> Dict[str, Any]:
     exit_code = _run_fetch(str(config["MDF_FETCH"]), mdf_db)
     fx_series = _fetch_fx(config["FRED_DEXMXUS_URL"])
     try:
-        info = live_market.rebuild_live(conn, mdf_db, fx_series)
+        info = live_market.rebuild_live(conn, mdf_db, fx_series, config.get("QS_QUOTES"))
         snapshot = market.snapshot_payload(conn, market.LIVE_ID)
         conn.commit()
     except ApiError as e:  # lectura de MarketDataFeed o historia insuficiente: 409 fuera, 502 aquí
@@ -73,6 +73,7 @@ def _refresh(conn, config: Mapping[str, Any]) -> Dict[str, Any]:
         "treasury_latest": info["treasury_latest"],
         "sofr_latest": info["sofr_latest"],
         "fred_latest": info["fred_latest"],
+        "swaps_latest": info["swaps_latest"],
         "snapshot": snapshot,
     }
 

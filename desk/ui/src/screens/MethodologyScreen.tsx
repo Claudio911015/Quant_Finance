@@ -494,7 +494,7 @@ const XVA_SECTIONS: Section[] = [
 const LIMITS: { label: string; text: string }[] = [
   {
     label: 'Datos',
-    text: 'Mixtos en MKT-LIVE: curva SOFR aproximada, spot y volatilidades de SOFR y USDMXN de fuentes reales; el resto sintético. Ver Fuentes de datos.',
+    text: 'Mixtos en MKT-LIVE: curva SOFR de las tasas swap publicadas que baja QuantSuite (o aproximada con el Tesoro si faltan), spot y volatilidades de SOFR y USDMXN de fuentes reales; el resto sintético. Ver Fuentes de datos.',
   },
   {
     label: 'Alcance',

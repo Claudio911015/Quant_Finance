@@ -1,6 +1,7 @@
 """`POST /api/market/refresh` (R5, R11). Scripts falsos y `file://`: ni red, ni la base real, ni el
 ejecutable real de MarketDataFeed."""
 import http.client
+import json
 import math
 import re
 import socket
@@ -19,7 +20,10 @@ URL = "/api/market/refresh"
 LIVE = "/api/market/snapshots/MKT-LIVE"
 LOCK_MSG = "Ya hay una actualización de datos en curso"
 LIVE_PUT_MSG = "Mercado vivo se reconstruye en cada actualización; no se edita"
-KEYS = {"ran_at", "mdf_exit_code", "treasury_latest", "sofr_latest", "fred_latest", "snapshot"}
+KEYS = {
+    "ran_at", "mdf_exit_code", "treasury_latest", "sofr_latest", "fred_latest", "swaps_latest",
+    "snapshot",
+}
 
 
 # ------------------------------------------------------------------------------- datos de prueba
@@ -421,3 +425,14 @@ def test_config_from_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("MDF_FETCH", "/usr/local/bin/mi_fetch")
     app = create_app(db_path=tmp_path / "t2.db")
     assert app.config["MDF_FETCH"] == "/usr/local/bin/mi_fetch"
+
+
+def test_refresh_reports_the_swaps_from_quantsuite(app, client, tmp_path):
+    _arm(app, tmp_path)
+    quotes = tmp_path / "cotizaciones.json"
+    quotes.write_text(json.dumps({"fecha": "2026-11-09", "fuente": "BlueGamma", "tasas": [
+        ["1M", 0.0417], ["3M", 0.0427], ["1Y", 0.0451], ["5Y", 0.0457], ["10Y", 0.0463]]}))
+    app.config["QS_QUOTES"] = str(quotes)
+    body = _post_ok(client)
+    assert body["swaps_latest"] == "2026-11-09"
+    assert body["snapshot"]["label"] == "Mercado vivo (SOFR de swaps publicados)"

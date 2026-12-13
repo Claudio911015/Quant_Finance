@@ -39,6 +39,11 @@ def create_app(db_path: Optional[Union[str, Path]] = None, seed: bool = True) ->
         Path(app.config["MDF_DB"]).parent / "examples" / "fetch_sofr"
     )
     app.config["FRED_DEXMXUS_URL"] = fred.DEXMXUS_URL
+    # Tasas swap SOFR publicadas que baja QuantSuite (`spikes/S3/mercado.py`); sin el archivo,
+    # MKT-LIVE aproxima la curva con el Tesoro.
+    app.config["QS_QUOTES"] = os.environ.get("QS_QUOTES") or str(
+        Path.home() / "Git" / "quantsuite" / "spikes" / "S3" / "cotizaciones.json"
+    )
 
     conn = db.connect(path)
     try:

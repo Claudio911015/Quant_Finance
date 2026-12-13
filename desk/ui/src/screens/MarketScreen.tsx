@@ -474,9 +474,10 @@ export function MarketScreen() {
     try {
       const r = await refreshMarket();
       let text = `Datos al ${r.treasury_latest} · SOFR ${r.sofr_latest} · FRED ${r.fred_latest}`;
+      if (r.swaps_latest) text += ` · Swaps ${r.swaps_latest}`;
       if (!hadLive) {
         setSnapshotId(LIVE_ID);
-        text += ' · Se cambió a Mercado vivo (SOFR aproximada)';
+        text += ` · Se cambió a ${r.snapshot.label}`;
       }
       setRefreshStatus({ ok: true, text });
       await reload();

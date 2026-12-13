@@ -70,6 +70,8 @@ export interface RefreshResponse {
   treasury_latest: string;
   sofr_latest: string;
   fred_latest: string;
+  /** Fecha de las tasas swap SOFR de QuantSuite usadas; null si la curva quedó aproximada. */
+  swaps_latest?: string | null;
   snapshot: Snapshot;
 }
 
