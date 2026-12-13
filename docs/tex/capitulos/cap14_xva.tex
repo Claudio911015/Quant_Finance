@@ -242,8 +242,7 @@ núcleos cumplen $(a_i+a_j)\Delta<0.1$, \codigo{src/xva/exposure_engine.cpp}{ker
 Gauss--Legendre de tres puntos (nodos $\Delta/2$ y $\Delta(1\pm\sqrt{3/5})/2$, pesos $5\Delta/18$, $8\Delta/18$,
 $5\Delta/18$). El umbral queda por debajo de $0.03/365$: con $a_c\geq0.03$ se evalúan las formas cerradas en todas las
 fechas $t>0$. La tabla~\ref{tab:cap14-reversion} da los límites $a\to0$ contra los que se comprueba, con
-$a_c=10^{-6}$, $t=\Delta=1/365$ y tolerancia relativa $10^{-6}$ (no hay cifra publicada ni función equivalente en
-QuantLib: el oráculo es analítico), en
+$a_c=10^{-6}$, $t=\Delta=1/365$ y tolerancia relativa $10^{-6}$ (el oráculo es analítico), en
 \codigo{tests/test_ExposureEngine.cpp}{OuMomentsKeepPrecisionWithSmallMeanReversion} y
 \codigo{tests/test_ExposureEngine.cpp}{StepCovarianceKeepsPrecisionWithSmallMeanReversion}.
 \begin{table}[ht]
