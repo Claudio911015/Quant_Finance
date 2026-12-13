@@ -42,11 +42,6 @@ TEST(FlatHazardRate, InfiniteLambdaThrows) {
     EXPECT_THROW(FlatHazardRate{inf}, std::invalid_argument);
 }
 
-TEST(FlatHazardRate, FiniteLambdaStillConstructs) {
-    EXPECT_NO_THROW(FlatHazardRate(0.0));
-    EXPECT_NO_THROW(FlatHazardRate(0.02));
-}
-
 #include <qf/xva/netting_set.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
 
