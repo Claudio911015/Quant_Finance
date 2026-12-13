@@ -103,6 +103,10 @@ MarketT<double, termstructure::YieldCurve> marketOf(const ExposureMarket& m)
 template <class Real>
 using Mat5 = std::array<std::array<Real, 5>, 5>;
 
+// Below this a * t the closed forms with 1/a cancel (relative error ~ eps / (a t)^2) and a small-a form is used.
+// It stays under 0.03 / 365, so daily steps with a >= 0.03 keep the closed forms bit for bit.
+constexpr double kSmallReversion = 5e-5;
+
 // int_0^dt e^{-k tau} dtau
 template <class Real>
 Real expIntegral(Real k, double dt)
@@ -122,9 +126,30 @@ template <class Real> Kernel<Real> uKernel(Real a) { return {0.0, 1.0, a}; }    
 template <class Real> Kernel<Real> vKernel(Real a) { return {1.0 / a, -1.0 / a, a}; }     // (1 - e^{-a tau}) / a
 template <class Real> Kernel<Real> oneKernel() { return {1.0, 0.0, 0.0}; }                // 1
 
+// A v kernel (c0, c1 both non-zero) with a tiny a: its closed-form integrals subtract O(dt) terms.
+template <class Real>
+bool cancels(const Kernel<Real>& f, double dt)
+{
+    return f.c0 != 0.0 && f.c1 != 0.0 && f.a * dt < kSmallReversion;
+}
+
 template <class Real>
 Real kernelIntegral(const Kernel<Real>& f, const Kernel<Real>& g, double dt)
 {
+    // Then 3-point Gauss-Legendre: no cancellation, and the integrand is a quadratic up to O(a dt). The bound on
+    // the sum of the speeds keeps the other kernel smooth over the step. Not qf::math::gaussLegendre: it is
+    // double only, and this is differentiated with XAD.
+    if ((cancels(f, dt) || cancels(g, dt)) && (f.a + g.a) * dt < 0.1) {
+        const double node = 0.5 * std::sqrt(0.6);
+        const double taus[3] = {(0.5 - node) * dt, 0.5 * dt, (0.5 + node) * dt};
+        const double weights[3] = {5.0 / 18.0, 8.0 / 18.0, 5.0 / 18.0};
+        const auto at = [](const Kernel<Real>& k, double tau) {
+            return Real(k.c0 + k.c1 + k.c1 * expm1(-k.a * tau));
+        };
+        Real q = 0.0;
+        for (int n = 0; n < 3; ++n) q += weights[n] * at(f, taus[n]) * at(g, taus[n]);
+        return Real(q * dt);
+    }
     Real s = f.c0 * g.c0 * dt;
     if (g.c1 != 0.0) s += f.c0 * g.c1 * expIntegral(g.a, dt);
     if (f.c1 != 0.0) s += f.c1 * g.c0 * expIntegral(f.a, dt);
@@ -332,7 +357,12 @@ OuMomentsT<Real> ouMomentsT(Real a, Real sigma, Real mu, double t)
     OuMomentsT<Real> out;
     out.y = s2 * e2 / (2.0 * a);
     out.m = s2 / (2.0 * a * a) * em * em + mu * em / a;
-    out.mInt = s2 / (2.0 * a * a) * (t - 2.0 * em / a + e2 / (2.0 * a)) + mu / a * (t - em / a);
+    const Real x = a * t;
+    if (x < kSmallReversion)   // Taylor series in x = a t of the closed form below
+        out.mInt = s2 * (t * t * t) * (1.0 / 6.0 - x / 8.0 + 7.0 * x * x / 120.0)
+                   + mu * (t * t) * (0.5 - x / 6.0 + x * x / 24.0);
+    else
+        out.mInt = s2 / (2.0 * a * a) * (t - 2.0 * em / a + e2 / (2.0 * a)) + mu / a * (t - em / a);
     return out;
 }
 
