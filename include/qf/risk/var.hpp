@@ -40,10 +40,13 @@ struct PortfolioPosition {
 ///
 /// @param positions      Vector of portfolio positions.
 /// @param correlations   NxN correlation matrix (row-major, N = positions.size()).
-///                       Must be square with 1.0 on the diagonal.
+///                       Must be square and symmetric with 1.0 on the diagonal
+///                       and |rho_ij| <= 1 (tolerance 1e-12).
 /// @param confidence     Confidence level in (0, 1), e.g. 0.99.
 /// @return               VaRResult with portfolio-level var and cvar.
-/// @throws std::invalid_argument if inputs are inconsistent or invalid.
+/// @throws std::invalid_argument if inputs are inconsistent or invalid: the above,
+///         a negative stddev, or a matrix that yields a variance below
+///         -1e-12 * (sum_i |value_i * stddev_i|)^2.
 VaRResult portfolioVaR(const std::vector<PortfolioPosition>& positions,
                        const std::vector<std::vector<double>>& correlations,
                        double confidence = 0.99);

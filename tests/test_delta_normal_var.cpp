@@ -50,3 +50,24 @@ TEST(DeltaNormalVaR, InvalidInputsThrow) {
     EXPECT_THROW(deltaNormalVaR({1.0, 2.0}, {0.01, 0.01}, I2, 0.99, 0.0), std::invalid_argument);
     EXPECT_THROW(deltaNormalVaR({1.0, 2.0}, {0.01, -0.01}, I2, 0.99, 1.0), std::invalid_argument);
 }
+
+TEST(DeltaNormalVaR, InvalidCorrelationsThrow) {
+    const auto var = [](const std::vector<std::vector<double>>& rho) {
+        return deltaNormalVaR({1.0, 1.0}, {0.01, 0.01}, rho, 0.99, 1.0);
+    };
+    EXPECT_THROW(var({{1.0, -2.0}, {-2.0, 1.0}}), std::invalid_argument);
+    EXPECT_THROW(var({{0.5, 0.0}, {0.0, 1.0}}), std::invalid_argument);
+    EXPECT_THROW(var({{1.0, 0.3}, {0.2, 1.0}}), std::invalid_argument);
+    EXPECT_THROW(var({{1.0, std::nan("")}, {std::nan(""), 1.0}}), std::invalid_argument);
+}
+
+TEST(DeltaNormalVaR, NegativeVarianceThrows) {
+    // Symmetric with |rho| <= 1 but not positive semidefinite: variance ~ (3 - 5.4) * 1e-4.
+    EXPECT_THROW(deltaNormalVaR({1.0, 1.0, 1.0}, {0.01, 0.01, 0.01},
+                                {{1.0, -0.9, -0.9}, {-0.9, 1.0, -0.9}, {-0.9, -0.9, 1.0}}, 0.99, 1.0),
+                 std::invalid_argument);
+}
+
+TEST(DeltaNormalVaR, PerfectHedgeGivesZero) {
+    EXPECT_EQ(deltaNormalVaR({100.0, -100.0}, {0.01, 0.01}, {{1.0, 1.0}, {1.0, 1.0}}, 0.99, 1.0), 0.0);
+}

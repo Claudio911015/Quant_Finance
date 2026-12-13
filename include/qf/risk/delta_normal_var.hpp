@@ -17,7 +17,9 @@ namespace qf::risk {
 /// @param horizonDays  Horizon in days (> 0); volatility scales with its square root.
 /// @return             VaR as a non-negative loss amount.
 /// @throws std::invalid_argument if sizes do not match, confidence is outside (0, 1),
-///         horizonDays <= 0, or any volatility is negative.
+///         horizonDays <= 0, any volatility is negative, the correlation matrix
+///         lacks a unit diagonal, is not symmetric or has |rho_ij| > 1 (tolerance
+///         1e-12), or the variance is below -1e-12 * (sum_i |e_i s_i|)^2.
 double deltaNormalVaR(const std::vector<double>& exposures,
                       const std::vector<double>& dailyVols,
                       const std::vector<std::vector<double>>& correlations,
