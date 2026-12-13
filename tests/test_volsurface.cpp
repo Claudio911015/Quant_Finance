@@ -278,9 +278,10 @@ TEST(VolSurface, FromQuotesMergesFloatingPointNoisyPillars)
 // ── Non-finite inputs are rejected (not silently accepted as a vol or a price) ──
 namespace {
 
-// 2x2 chain (maturities 0.5, 1.0; strikes 90, k2) priced at 22% vol, except the (k2, 0.5)
-// cell, which carries `overridePrice`.
-std::vector<OptionQuote> chainWithOverride(double k2, double overridePrice)
+// 2x2 chain (maturities 0.5, 1.0; strikes 90, k2) priced at 22% vol, except the cell at
+// maturity row `overrideRow` and strike column 1 (k2), which carries `overridePrice`.
+// Callers choose the row so the bad price lands where the calendar guard cannot fire first.
+std::vector<OptionQuote> chainWithOverride(std::size_t overrideRow, double k2, double overridePrice)
 {
     const double spot = 100.0, r = 0.03, q = 0.01;
     const std::vector<double> mats = {0.5, 1.0};
@@ -292,7 +293,7 @@ std::vector<OptionQuote> chainWithOverride(double k2, double overridePrice)
             p.spot = spot; p.strike = ks[j]; p.riskFreeRate = r; p.dividendYield = q;
             p.volatility = 0.22; p.maturity = mats[i]; p.type = OptionType::Call;
             p.exercise = ExerciseType::European;
-            const bool isOverride = (i == 0 && j == 1);
+            const bool isOverride = (i == overrideRow && j == 1);
             const double px = isOverride ? overridePrice
                                          : qf::pricingengines::blackScholes(p).price;
             quotes.push_back({ks[j], mats[i], OptionType::Call, px});
@@ -324,15 +325,19 @@ TEST(VolSurface, RejectsInfiniteVolInConstructor)
 }
 
 // ── fromQuotes rejects a NaN market price (brent would return a 500 % vol without error) ──
+// The NaN sits in the last maturity row (T=1.0), strike 110. Its inverted vol would be 5.0,
+// which passes the calendar guard (w grows with T), so only the price check can throw here.
 TEST(VolSurface, FromQuotesRejectsNaNPrice)
 {
-    const auto quotes = chainWithOverride(110.0, std::numeric_limits<double>::quiet_NaN());
+    const auto quotes = chainWithOverride(1, 110.0, std::numeric_limits<double>::quiet_NaN());
     EXPECT_THROW(VolSurface::fromQuotes(100.0, 0.03, 0.01, quotes), std::invalid_argument);
 }
 
 // ── fromQuotes rejects a zero price on a deep OTM call (inversion would return ~1e-6 vol) ──
+// The zero sits at strike 500 in the first maturity row (T=0.5). Its inverted vol (~1e-6)
+// passes the calendar guard (w rises from ~0 to 0.0484 at T=1.0), so only the price check can throw.
 TEST(VolSurface, FromQuotesRejectsZeroPriceOTMCall)
 {
-    const auto quotes = chainWithOverride(500.0, 0.0);
+    const auto quotes = chainWithOverride(0, 500.0, 0.0);
     EXPECT_THROW(VolSurface::fromQuotes(100.0, 0.03, 0.01, quotes), std::invalid_argument);
 }
