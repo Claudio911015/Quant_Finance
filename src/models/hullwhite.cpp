@@ -48,6 +48,9 @@ double HullWhite::theta(double t) const
 
 std::vector<double> HullWhite::simulate(double T, int steps, unsigned seed) const
 {
+    if (T <= 0.0 || steps <= 0)
+        throw std::invalid_argument("HullWhite::simulate: T and steps must be positive");
+
     std::mt19937_64 rng(seed);
     std::normal_distribution<double> N(0.0, 1.0);
     double dt = T / steps;
