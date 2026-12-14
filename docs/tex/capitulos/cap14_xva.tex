@@ -395,11 +395,30 @@ $\alpha n$ a $10^{-9}$) de los $V_p^+(t_i)$ ordenados de menor a mayor. Los perf
 el XVA y usan siempre la cuenta bancaria \cTIIE\ simulada, aun cuando el colateral de la contraparte sea \USD.
 Todo se calcula en \codigo{src/xva/exposure_engine.cpp}{ExposureEngine::simulate}.
 
+Las definiciones de exposición positiva y negativa, EPE, ENE y PFE son las de \citet[cap.~11]{gregory2020}.
+\begin{diferencia}
+  Respecto de \citet[cap.~11]{gregory2020}:
+  \begin{itemize}
+    \item Gregory define la exposición negativa como $\min(V,0)$; aquí $V^-=\max(-V,0)$, así que ENE es no negativa.
+    \item El motor entrega EPE, ENE y PFE sin descontar (\texttt{epe}, \texttt{ene}, \texttt{pfe}) y, aparte,
+          $\mathrm{EPE}^*$ y $\mathrm{ENE}^*$ deflactadas trayectoria por trayectoria con la cuenta bancaria \MXN\
+          (\texttt{epeDisc}, \texttt{eneDisc}).
+    \item La PFE es el cuantil empírico de $V^+$ descrito arriba, sin ajuste de una distribución, y solo del lado
+          positivo.
+    \item La exposición no incluye colateral ni margen inicial.
+    \item Las fechas de medición son las de la malla que recibe el motor (\texttt{reportDays}): el desk le pasa
+          la de integración $\mathcal G$.
+  \end{itemize}
+\end{diferencia}
+
 \subsection{CVA, DVA y FVA}\label{sec:cap14-xva}
 
 Sean $S_c$ y $S_o$ las supervivencias de la contraparte y propia (ecuación~\eqref{eq:cap14-supervivencia}),
-$\mathrm{LGD}_c=1-R_c$, $\mathrm{LGD}_o=1-R_o$ y $\Delta S_{c,i}=S_c(t_{i-1})-S_c(t_i)$. Con las definiciones de
-\citet{gregory2015} y \citet{brigo2013} adaptadas a la malla de integración,
+$\mathrm{LGD}_c=1-R_c$, $\mathrm{LGD}_o=1-R_o$ y $\Delta S_{c,i}=S_c(t_{i-1})-S_c(t_i)$. El CVA es la suma discreta
+unilateral \citep[ec.~17.3]{gregory2020} \citep[ec.~3.13]{green2016}; el DVA, su análogo unilateral, es decir los
+términos de la ecuación bilateral \citep[ec.~17.8b]{gregory2020} \citep[ec.~3.47]{green2016} sin la supervivencia
+de la otra parte; y el FVA parte de la forma simétrica, con un mismo diferencial para costo y beneficio
+\citep[cap.~18, ecs.~18.3 y~18.4]{gregory2020}. Sobre la malla de integración,
 \begin{align}
   \mathrm{CVA}&=\mathrm{LGD}_c\sum_{i\ge1}\mathrm{EPE}^*(t_i)\,\Delta S_{c,i}, \label{eq:cap14-cva}\\
   \mathrm{DVA}&=\mathrm{LGD}_o\sum_{i\ge1}\mathrm{ENE}^*(t_i)\,\Delta S_{o,i}, \label{eq:cap14-dva}\\
@@ -431,14 +450,20 @@ $\mathcal G$ el CVA queda a menos de $0.5\%$ del que da la malla diaria con las 
 menos de $1\%$, en el portafolio sembrado y en el caso del ejemplo.
 
 \begin{diferencia}
-  El CVA y el DVA bilaterales de \citet{brigo2013} y \citet{gregory2015} multiplican cada término por la
-  supervivencia de la otra parte (el CVA, por $S_o(t_i)$, y el DVA, por $S_c(t_i)$), porque el desk sólo puede
-  perder si sobrevive hasta $t_i$. Las ecuaciones~\eqref{eq:cap14-cva}--\eqref{eq:cap14-dva} no llevan ese factor (son
-  las integrales unilaterales sumadas, como \texttt{CVAResult} del calculador anterior), de modo que cada término
-  queda multiplicado de más por $1/S_o(t_i)$ en el CVA y por $1/S_c(t_i)$ en el DVA; sólo el FVA lleva el producto
-  $S_cS_o$. Además, la literatura separa el costo y
-  el beneficio de fondeo con diferenciales distintos y discute su traslape con el DVA; aquí hay un solo
-  diferencial $s_f$ sobre la exposición esperada \emph{neta} descontada.
+  El CVA y el DVA bilaterales de \citet[ecs.~17.8a y~17.8b]{gregory2020} multiplican cada término por la
+  supervivencia de la otra parte al \emph{inicio} del intervalo (el CVA, por $S_o(t_{i-1})$, y el DVA, por
+  $S_c(t_{i-1})$): es el efecto del primer incumplimiento. Las
+  ecuaciones~\eqref{eq:cap14-cva}--\eqref{eq:cap14-dva} no llevan ese factor (son las sumas unilaterales, como la
+  de \citet[ec.~17.3]{gregory2020}), de modo que respecto de la forma bilateral cada término queda multiplicado de
+  más por $1/S_o(t_{i-1})$ en el CVA y por $1/S_c(t_{i-1})$ en el DVA. La ecuación~3.13 de \citet{green2016} toma
+  además la exposición al inicio de cada intervalo; aquí se toma al final. En los signos, \citet{gregory2020}
+  escribe CVA y FVA de costo como negativos; aquí un costo es positivo.
+
+  El FVA simétrico de \citet[ec.~18.3]{gregory2020} no lleva probabilidades de supervivencia; la
+  ecuación~\eqref{eq:cap14-fva} las incluye ($S_cS_o$, un FVA \emph{contingente}, que la obra menciona en el mismo
+  capítulo) y usa un diferencial constante $s_f$ en lugar del diferencial forward de cada intervalo. La obra trata
+  además el FVA asimétrico y el traslape del beneficio de fondeo con el DVA; aquí hay un solo diferencial sobre la
+  exposición esperada \emph{neta} descontada y el traslape no se corrige.
 \end{diferencia}
 
 \subsection{XVA incremental}\label{sec:cap14-incremental}
@@ -880,8 +905,9 @@ curva plana, y con margen delgado precisamente por este sesgo. \texttt{CVACalcul
 % -------------------------------------------------------------------------------------------------
 \section{Referencias}\label{sec:cap14-referencias}
 
-Las definiciones de CVA, DVA y FVA y su lectura como integrales de la exposición esperada contra la probabilidad de
-incumplimiento siguen a \citet{gregory2015} y \citet{brigo2013}; el modelo de tasa corta de un factor y su forma de Markov, a
+Las definiciones de EPE, ENE y PFE siguen a \citet[cap.~11]{gregory2020}; las de CVA y DVA y su lectura como
+integrales de la exposición esperada contra la probabilidad de incumplimiento, a \citet[ecs.~17.3 y~17.8]{gregory2020},
+\citet[ecs.~3.13 y~3.47]{green2016} y \citet{brigo2013}; el FVA simétrico, a \citet[cap.~18]{gregory2020}; el modelo de tasa corta de un factor y su forma de Markov, a
 \citet{hull1990}, \citet{ritchken1995} y \citet{andersen2010}, y la representación de Markov que se llama «de Cheyette», a \citet{cheyette2001}; el precio afín del cupón cero y la dinámica de un factor, a \citet{brigo2006}; la
 simulación exacta de procesos gaussianos y el error estándar de Monte Carlo, a \citet{glasserman2003}; y la valuación del CDS por
 periodos y su bootstrap con intensidad constante por tramos, a \citet{hull2000} y \citet{okane2008}.
