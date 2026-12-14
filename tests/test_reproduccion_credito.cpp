@@ -1,0 +1,83 @@
+// Reproducción de cifras publicadas de CVA y DVA (filas 17 y 18a de docs/oficina/cobertura.md).
+// Fuente: green2016, Andrew Green, XVA: Credit, Funding and Capital Valuation Adjustments (Wiley, 2016), cap. 3.
+// La EPE de Green es la esperanza descontada E[exp(-∫r) V+] (ec. 3.13): corresponde a epeDisc.
+//
+// Tolerancia 0.05 (GBP): Green imprime las contribuciones a centavos y hay 10 términos no nulos, así que el
+// redondeo acumulado es <= 10 x 0.005 = 0.05. Los insumos son las columnas impresas de cada tabla.
+// QuantLib no interviene: computeXva integra un perfil de exposición dado.
+#include <gtest/gtest.h>
+#include <qf/xva/exposure_engine.hpp>
+#include <qf/xva/piecewise_hazard_curve.hpp>
+#include <cmath>
+#include <cstddef>
+#include <vector>
+
+using namespace qf::xva;
+
+namespace {
+    constexpr double LGD = 0.6;   // recuperación del 40 %
+    constexpr double TOL = 0.05;  // ver cabecera
+
+    // Columnas de las Tables 3.1 (p. 44) y 3.3 (p. 51), t = 0, 0.5, ..., 5.5 años. Las casillas vacías son 0.
+    // Las columnas comunes a las dos tablas (EPE y supervivencia de la contraparte) son iguales.
+    const std::vector<double> EPE = {0,      701997, 877137, 914128, 880804, 816664,
+                                     739458, 603905, 473606, 290466, 93556,  0};
+    // Expected Negative Exposure de la Table 3.3, en valor absoluto.
+    const std::vector<double> ENE = {0,       790189,  1138387, 1358724, 1485909, 1542157,
+                                     1533924, 1378604, 1146750, 768355,  286472,  0};
+    // Counterparty Survival Probability (CDS a 300 pb).
+    const std::vector<double> SC = {1.0,     0.97530, 0.95046, 0.92713, 0.90362, 0.88108,
+                                    0.85910, 0.83768, 0.81657, 0.79633, 0.77628, 0.75701};
+    // Bank Survival Probability (CDS a 100 pb), Table 3.3.
+    const std::vector<double> SB = {1.0,     0.99170, 0.98320, 0.97509, 0.96678, 0.95868,
+                                    0.95064, 0.94267, 0.93469, 0.92690, 0.91905, 0.91140};
+
+    // Curva por tramos que pasa por las supervivencias impresas: λ_i = ln(S_{i-1}/S_i)/0.5.
+    PiecewiseHazardCurve curveFrom(const std::vector<double>& s) {
+        std::vector<double> times, hazards;
+        for (std::size_t i = 1; i < s.size(); ++i) {
+            times.push_back(0.5 * static_cast<double>(i));
+            hazards.push_back(std::log(s[i - 1] / s[i]) / 0.5);
+        }
+        return PiecewiseHazardCurve(times, hazards);
+    }
+
+    // Perfil armado a mano, con una sola trayectoria igual al perfil. computeXva solo usa `times`.
+    ExposureProfile profileFrom(const std::vector<double>& epe, const std::vector<double>& ene) {
+        ExposureProfile p{};
+        for (std::size_t i = 0; i < epe.size(); ++i) {
+            p.times.push_back(0.5 * static_cast<double>(i));
+            p.days.push_back(static_cast<int>(std::lround(p.times.back() * 365.0)));
+        }
+        p.epeDisc = p.pathDiscPos = epe;
+        p.eneDisc = p.pathDiscNeg = ene;
+        return p;
+    }
+}
+
+// Green 2016, cap. 3, Table 3.1, p. 44: CVA unilateral de un swap de tasa en GBP a cinco años.
+// CDS de la contraparte en 300 pb, recuperación del 40 %. Fila «Total»: 87,906.54.
+TEST(ReproduccionCredito, Green2016Tabla3_1CvaUnilateral) {
+    const ExposureProfile p = profileFrom(EPE, std::vector<double>(EPE.size(), 0.0));
+    const XvaResult r = computeXva(p, curveFrom(SC), LGD, FlatHazardRate(0.0), LGD, 0.0);
+    EXPECT_NEAR(r.cva, 87906.54, TOL);
+}
+
+// Green 2016, cap. 3, Table 3.3, p. 51: CVA y DVA bilaterales del mismo swap. Contraparte en 300 pb, banco en
+// 100 pb, recuperaciones del 40 %. Fila «Total»: 84,745.66 y -49,054.34; fila «BCVA»: 35,691.32.
+//
+// En la tabla (ec. 3.47) cada término lleva la supervivencia de la otra parte en t_i. computeXva es unilateral
+// (diferencia documentada en cap14), así que ese factor se mete en el perfil:
+//   epeDisc_i = EPE_i * S_B(t_i)   y   eneDisc_i = |ENE_i| * S_C(t_i).
+// El signo negativo del DVA es convención de Green; computeXva devuelve el DVA positivo y lo resta en `total`.
+TEST(ReproduccionCredito, Green2016Tabla3_3CvaYDvaBilaterales) {
+    std::vector<double> epe = EPE, ene = ENE;
+    for (std::size_t i = 0; i < epe.size(); ++i) {
+        epe[i] *= SB[i];
+        ene[i] *= SC[i];
+    }
+    const XvaResult r = computeXva(profileFrom(epe, ene), curveFrom(SC), LGD, curveFrom(SB), LGD, 0.0);
+    EXPECT_NEAR(r.cva, 84745.66, TOL);
+    EXPECT_NEAR(r.dva, 49054.34, TOL);
+    EXPECT_NEAR(r.total, 35691.32, TOL);
+}
