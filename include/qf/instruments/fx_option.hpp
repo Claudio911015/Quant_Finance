@@ -12,7 +12,7 @@ struct FxOptionGreeks {
     double price;     ///< Position value.
     double delta;     ///< d price / d spot.
     double gamma;     ///< d2 price / d spot2.
-    double vega;      ///< Change in price for a 1 volatility point (sigma + 0.01).
+    double vega;      ///< d price / d sigma divided by 100 (first-order approximation of the change for sigma + 0.01).
     double forward;   ///< Forward rate S * DF_f / DF_d at the option's expiry.
     double vol;       ///< Implied volatility used, read from the environment at (K, T).
 };
@@ -54,7 +54,7 @@ public:
     /// @brief Price, delta, gamma, vega, forward and volatility of the position.
     /// @param env  Environment holding the spot, both curves and the volatility.
     /// @return     Price and Greeks multiplied by s * N (forward and vol are not scaled);
-    ///             vega is per 1 volatility point (sigma + 0.01).
+    ///             vega is d price / d sigma divided by 100 (first-order approximation of the change for sigma + 0.01).
     FxOptionGreeks greeks(const core::MarketEnvironment& env) const;
 
     double notionalForeign() const { return notionalForeign_; }
