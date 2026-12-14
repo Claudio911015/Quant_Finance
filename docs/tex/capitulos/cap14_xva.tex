@@ -732,8 +732,13 @@ $10^{-6}$ del nocional), y con volatilidad cero el valor a un día difiere del i
 \paragraph{Martingalas.} Es la prueba que valida las derivas. Para una operación con flujos, el estadístico
 \begin{equation}\label{eq:cap14-martingala}
   Z_D(t)=\frac{V(t)}{D(t)}+\sum_{t_f\in(0,t]}\frac{\mathrm{CF}(t_f)}{D(t_f)}
+  +\mathbf 1_{\{t>0\}}\sum_{t_0\in[0,t]}\frac{\mathrm{CF}_0(t_0)}{D(t_0)}
 \end{equation}
-(valor más flujos pagados, ambos deflactados) debe tener media $V(0)$ para el numerario $D$ adecuado: la cuenta
+(valor más flujos pagados, ambos deflactados). Aquí $\mathrm{CF}_0(t_0)$ es el intercambio inicial fechado en $t_0$
+(solo los xccy con intercambio inicial, en su nocional con signo). Para $t>0$ el intercambio inicial fechado en $0$ ya
+no está en $V(t)$ y cuenta como flujo pagado; en $t=0$ la suma de intercambios iniciales es vacía, porque ese
+intercambio fechado hoy está en $V(0)$ y no entra entre los flujos pagados (así no se cuenta dos veces). El código
+(\codigo{src/xva/exposure_engine.cpp}{paidFlowsDeflated}) aplica esta misma regla. La media de $Z_D(t)$ debe ser $V(0)$ para el numerario $D$ adecuado: la cuenta
 bancaria \cTIIE\ $\mathcal B(t)$ para un swap \MXN\ con colateral \MXN, y la cuenta de colateral $\mathcal B(t)/q(t)$ para el
 swap \USD\ y el XCCY, porque sus flujos se descuentan con $P_{\mathrm M}(\cdot)\,q(\cdot)/q(t)$ y $X_t\,q(t)\,\mathcal B_{\mathrm U}(t)/\mathcal B(t)$
 es martingala con la deriva de la ecuación~\eqref{eq:cap14-fx}. Las pruebas exigen que la media difiera de
@@ -741,6 +746,7 @@ $V(0)$ en menos de tres errores estándar a 1, 3 y 5 años, con semilla fija
 (\codigo{tests/test_ExposureEngine.cpp}{MartingaleMxnSwapTiieAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleUsdSwapCollateralAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleXccyCollateralAccount},
+\codigo{tests/test_ExposureEngine.cpp}{MartingaleXccyStartingTodayCollateralAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleCsaSwapAndAgedSwapCollateralAccount}). El estadístico lo calcula
 \codigo{src/xva/exposure_engine.cpp}{ExposureEngine::deflatedValueStats} (con
 \codigo{src/xva/exposure_engine.cpp}{paidFlowsDeflated}), que no está expuesto en Python. Con los parámetros de

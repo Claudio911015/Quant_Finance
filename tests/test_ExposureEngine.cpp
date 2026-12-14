@@ -321,6 +321,15 @@ TEST(ExposureEngine, MartingaleXccyCollateralAccount) {
                      Deflator::CollateralAccount, kMartingaleDays, "xccy, collateral account");
 }
 
+// An xccy that starts today: its initial exchange belongs to V(0) and must also be a flow paid
+// in (0, d] for every later day. The contract fx (18.00) differs from the spot (18.6), so the
+// exchange does not net to zero and a missing flow shows up as a mean far from V(0).
+TEST(ExposureEngine, MartingaleXccyStartingTodayCollateralAccount) {
+    const ExposureEngine engine(makeMarket(), demoModel(), makeConfig(4000, {0}));
+    expectMartingale(engine, setOf({}, {xccySwap(true, 0, schedule(42, 28, 78), 18.00, 0.0010, true, true)}),
+                     Deflator::CollateralAccount, kMartingaleDays, "xccy starting today, collateral account");
+}
+
 TEST(ExposureEngine, MartingaleCsaSwapAndAgedSwapCollateralAccount) {
     const ExposureEngine engine(makeMarket(), demoModel(), makeConfig(4000, {0}));
     // MXN swap discounted with the basis curve, mid-life with a compounded factor.
