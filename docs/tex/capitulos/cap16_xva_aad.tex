@@ -519,7 +519,7 @@ DV01 paralelo de TIIE-F (suma de pilares) & \verif{cap16-aad-dv01}{129.322} & \v
 \end{tabular}
 \caption{Derivada adjunta frente a diferencia central con las mismas trayectorias (\codigo{docs/tex/verificacion/cap16_xva_aad.py}{aad_contra_choque}). Todas
 las parejas de las tres medidas (15 derivadas) cumplen $|\text{AAD}-\text{choque}|\le\max(1\,\%|\text{choque}|,\,10^{-4})$ (la
-regla de las pruebas); la mayor diferencia relativa entre las derivadas de módulo al menos $0.01$ es
+regla del script, con choques mayores que los de las pruebas de C++); la mayor diferencia relativa entre las derivadas de módulo al menos $0.01$ es
 \verif{cap16-aad-dif-max}{0.0062}~\% (tolerancia $5\times10^{-5}$).}\label{tab:cap16-choque}
 \end{table}
 Las dos derivadas coinciden en al menos cuatro cifras significativas; lo que queda es el error de truncamiento de la
@@ -676,16 +676,21 @@ de 1~\pb\ de TIIE-F en el mercado}: ese es el total, y es el que sirve para cubr
 \subsection{Pruebas del repositorio}\label{sec:cap16-pruebas}
 
 \paragraph{Corrección de las derivadas (C++).} La regla de aceptación del corte es que cada derivada adjunta
-coincida con la diferencia central con las mismas trayectorias dentro de $\max(1\,\%,\,1\text{ \MXN\ por unidad del insumo})$
-(que es $10^{-4}$ \MXN\ por \pb), sin aflojar. Cuatro pruebas cubren todas las clases de insumo con 400 trayectorias:
+coincida con la diferencia central con las mismas trayectorias dentro de $\max(10^{-4}\,|\text{choque}|,\,1\text{ \MXN\ por unidad del insumo})$
+(que es $10^{-4}$ \MXN\ por \pb). El método de las derivadas trayectoria a trayectoria recorridas hacia atrás es el de
+\citet{giles2005}; la verificación es contra diferencias finitas porque esa obra publica tiempos de cómputo y sensibilidades
+de un modelo de mercado LIBOR que este repositorio no implementa, así que no hay cifra publicada comparable. Los choques
+son de $10^{-7}$ en tasas cero y parámetros del modelo, $10^{-5}$ en el spot y $10^{-6}$ en intensidades y fondeo. Con las
+mismas trayectorias no hay error de Monte Carlo entre los dos lados; queda el truncamiento de la diferencia finita, que
+por los quiebres de $\max(\cdot,0)$ viene de los puntos (trayectoria, fecha) en que $V$ cambia de signo dentro del choque
+y disminuye con él, y el redondeo, del orden de $\epsilon_{\mathrm{maq}}|X|/h$, muy por debajo de 1~\MXN. Cuatro pruebas cubren todas las clases de insumo con 400 trayectorias:
 \codigo{tests/test_ExposureEngine.cpp}{AadMatchesBumpTiieSwap} (un swap TIIE-F; además exige que $\partial/\partial$SOFR,
 MXN-USD y spot sean exactamente cero),
 \codigo{tests/test_ExposureEngine.cpp}{AadMatchesBumpSofrSwap} (un swap SOFR, que depende de las tres curvas y del spot),
 \codigo{tests/test_ExposureEngine.cpp}{AadMatchesBumpXccySwap} y
 \codigo{tests/test_ExposureEngine.cpp}{AadMatchesBumpCombinedSet} (el conjunto de cuatro swaps y tres cross currency
-swaps, con las tres curvas, el spot, los cinco números del modelo, las intensidades de ambas curvas y el fondeo). El
-desacuerdo medido es de $\sim10^{-4}$ relativo en curvas, modelo y spot (el máximo, $4.5\times10^{-3}$, en un pilar de
-derivada pequeña: $-\num{22542}$ frente a $-\num{22644}$) y de $10^{-10}$ en crédito y fondeo.
+swaps, con las tres curvas, el spot, los cinco números del modelo, las intensidades de ambas curvas, con todos sus
+tramos dentro del horizonte de la exposición, y el fondeo). Las cuatro pasan con esa tolerancia.
 \codigo{tests/test_ExposureEngine.cpp}{AadValueMatchesComputeXva} exige que el valor sea el de \texttt{computeXva}
 (relativo $10^{-12}$, y los errores estándar);
 \codigo{tests/test_ExposureEngine.cpp}{AadZeroVolatilityMatchesDeterministicDerivative} compara con la derivada determinista
