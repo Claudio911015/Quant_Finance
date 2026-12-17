@@ -19,8 +19,7 @@ double normPDF(double x)
 
 /// Inverse normal CDF via Acklam's rational approximation, sin paso de
 /// refinamiento. Referencia: Acklam (2003), citado en Andersen y Piterbarg,
-/// vol. 1, cap. 3, §3.1 (Fundamentals). No se cita aquí una cota de error:
-/// la cifra publicada por Acklam no está en la biblioteca local.
+/// vol. 1, cap. 3, §3.1 (Fundamentals).
 double normInvCDF(double p)
 {
     if (p <= 0.0 || p >= 1.0)
