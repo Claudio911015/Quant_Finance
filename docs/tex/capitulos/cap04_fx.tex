@@ -84,23 +84,39 @@ $s\,\Nom\,(\mathrm{FIX}-\K)$ en \MXN{}, con el FIX USDMXN de la fecha de vencimi
 \subsection{Superficie de volatilidad}\label{sec:cap04-superficie}
 
 La superficie es una rejilla de volatilidades $\sigma_i(K_j)$ en $n$ plazos $T_1<\dots<T_n$ (años) y $J$
-strikes $K_1<\dots<K_J$ (\codigo{src/termstructure/volsurface.cpp}{VolSurface::VolSurface}). El desk la arma
+strikes $K_1<\dots<K_J$ (\codigo{src/termstructure/volsurface.cpp}{VolSurface::VolSurface}). Tabular la
+volatilidad implícita contra el strike y el plazo, e interpolar las celdas sin cotización, es lo que describe
+\citet[\S20.5, pp.~458--459]{hull2021}; la varianza total $\sigma^2T$ es la variable de
+\citet[cap.~1, p.~11]{gatheral2006}. El desk arma la superficie
 con $T_i=\text{días}_i/365$ y la interpolación por omisión, lineal en strike
 (\codigo{desk/api/market.py}{_build_context}). La lectura en $(\K,T)$ es
 \codigo{src/termstructure/volsurface.cpp}{VolSurface::vol} y procede en dos pasos:
 \begin{enumerate}
-  \item \emph{Strike.} En cada plazo $T_i$ se interpola linealmente $\sigma_i(\K)$ en strike; fuera de
-        $[K_1,K_J]$ la extrapolación es plana (\codigo{src/math/interpolation.cpp}{Interpolator::operator()}).
+  \item \emph{Strike.} La variable es el strike $\K$ mismo (no $\K/\Spot$, ni $\K/\FxF{T}$, ni su logaritmo, ni
+        la delta) y lo interpolado es la volatilidad, no la varianza. En cada plazo $T_i$, por omisión, para
+        $K_j\le\K\le K_{j+1}$,
+        \begin{equation}\label{eq:cap04-vol-strike}
+          \sigma_i(\K)=\sigma_i(K_j)+\frac{\K-K_j}{K_{j+1}-K_j}\,\bigl[\sigma_i(K_{j+1})-\sigma_i(K_j)\bigr];
+        \end{equation}
+        el constructor admite además \emph{spline} cúbico natural o interpolación lineal en $\ln\sigma$. Con
+        cualquiera de los tres, fuera de $[K_1,K_J]$ la extrapolación es plana: $\sigma_i(\K)=\sigma_i(K_1)$ si
+        $\K<K_1$ y $\sigma_i(K_J)$ si $\K>K_J$
+        (\codigo{src/math/interpolation.cpp}{Interpolator::operator()}).
         Se define $w_i(\K)=\sigma_i(\K)^2\,T_i$.
-  \item \emph{Plazo.} Se interpola linealmente en $T$ la varianza total sobre los nodos
-        $(0,0),\allowbreak(T_1,w_1),\allowbreak\dots,\allowbreak(T_n,w_n)$ y se devuelve
+  \item \emph{Plazo.} Se interpola linealmente en $T$ la varianza total, a strike fijo, sobre los nodos
+        $(0,0),\allowbreak(T_1,w_1),\allowbreak\dots,\allowbreak(T_n,w_n)$: con $T_0=0$, $w_0=0$ y
+        $T_{i-1}\le T<T_i$,
+        \begin{equation}\label{eq:cap04-vol-plazo}
+          w(\K,T)=w_{i-1}(\K)+\frac{T-T_{i-1}}{T_i-T_{i-1}}\,\bigl[w_i(\K)-w_{i-1}(\K)\bigr],
+        \end{equation}
+        y se devuelve
         \begin{equation}\label{eq:cap04-vol}
           \vol(\K,T)=\sqrt{\frac{w(\K,T)}{T}}\quad (T<T_n),\qquad \vol(\K,T)=\sigma_n(\K)\quad (T\ge T_n).
         \end{equation}
 \end{enumerate}
 El ancla $(0,0)$ hace que, para $T\le T_1$, $w=w_1\,T/T_1$ y por tanto $\vol(\K,T)=\sigma_1(\K)$: la
 extrapolación es plana \emph{en volatilidad} tanto antes del primer plazo como después del último, no plana
-en varianza. (El comentario de contrato de la clase \texttt{VolSurface} decía «flat extrapolation on w»; el
+en varianza. Un plazo $T\le0$ lanza \texttt{std::invalid\_argument}. (El comentario de contrato de la clase \texttt{VolSurface} decía «flat extrapolation on w»; el
 código hace lo descrito aquí y el comentario se corrigió: hallazgo H16 de \texttt{HALLAZGOS.md}.) El constructor rechaza volatilidades no positivas, pilares no crecientes, menos de dos plazos o
 dos strikes, y varianza total decreciente en el plazo en algún strike de la rejilla
 (\codigo{src/termstructure/volsurface.cpp}{VolSurface::validate}). La lectura repite las dos comprobaciones en
@@ -110,12 +126,80 @@ plazo pedido no caiga en ese tramo (\codigo{src/termstructure/volsurface.cpp}{Vo
 al escalar plano cuando hay una registrada
 (\codigo{src/core/market_environment.cpp}{MarketEnvironment::volatility}).
 
+\paragraph{Arbitraje de calendario.} Al interpolar o extrapolar una superficie hay que evitar, entre otros
+arbitrajes, los \emph{calendar spreads} negativos \citep[cap.~3, p.~26]{gatheral2006}. La condición exacta se
+plantea a moneyness a plazo constante $k=\K/F_T$, con $F_T$ el forward a $T$: con tasas deterministas,
+$S_T/F_T$ es una martingala y $(x-k)^+$ es convexa, así que $\mathbb{E}[(S_T/F_T-k)^+]$ no decrece en $T$; como
+ese valor es el precio de Black con forward 1, strike $k$ y varianza total $w$, creciente en $w$, la ausencia de
+arbitraje exige que $w$ no decrezca en $T$ a $k$ fijo (argumento de este capítulo, no tomado de la obra). El
+código comprueba la monotonía a \emph{strike} fijo, que coincide con la condición anterior solo si $F_T$ no
+cambia con el plazo ($r_d=r_f$). Con diferencial de tasas, como en USDMXN, pasar la comprobación del código no
+garantiza la ausencia de arbitraje de calendario, y un rechazo tampoco la demuestra. La
+ecuación~\eqref{eq:cap04-vol-plazo} conserva entre pilares, a strike fijo, la monotonía de los nodos.
+
 \begin{diferencia}
-  La práctica de mercado en FX cotiza las volatilidades por delta (ATM, \emph{risk reversal} y
-  \emph{butterfly}) y construye de ahí el \emph{smile} \citep{wystup2017}. El código no convierte deltas: su
-  superficie es una rejilla directamente en strike (pesos por dólar) y plazo, y la opción lee la
-  volatilidad en su propio strike $\K$, no en una moneyness a plazo.
+  \begin{itemize}
+    \item \emph{Sin convenciones de delta.} La práctica de mercado en FX cotiza las volatilidades por delta
+          (ATM, \emph{risk reversal} y \emph{butterfly}) y construye de ahí el \emph{smile} \citep{wystup2017};
+          \citet[\S20.4, p.~458]{hull2021} recoge las alternativas $\K/S_0$, $\K/F_0$ y delta. El código no
+          convierte deltas: su superficie es una rejilla directamente en strike (pesos por dólar) y plazo, y la
+          opción lee la volatilidad en su propio strike $\K$, no en una moneyness a plazo.
+    \item \emph{Sin ajuste de sonrisa.} No se ajusta ningún modelo ni parametrización (SVI, SABR,
+          Vanna--Volga) a las cotizaciones: la sonrisa de cada plazo es la interpolación de sus puntos, sin
+          control de arbitraje en strike (\emph{butterflies} o \emph{spreads} verticales).
+          \citet[cap.~3, p.~37]{gatheral2006} ajusta SVI a cada vencimiento, sujeto a no arbitraje entre
+          vencimientos, y después interpola la varianza total con un \emph{spline} monótono de Stineman; el
+          código no ajusta y la interpola linealmente.
+    \item \emph{Interpolación en plazo.} El ejemplo de \citet[\S20.5, p.~459]{hull2021} interpola linealmente
+          la volatilidad en una tabla por $\K/S_0$ y plazo; el código interpola la varianza total por strike.
+  \end{itemize}
 \end{diferencia}
+
+\subsection{Construcción de la superficie desde primas}\label{sec:cap04-primas}
+
+\codigo{src/termstructure/volsurface.cpp}{VolSurface::fromQuotes} recibe el spot $S_0$, una tasa $r$ y un
+rendimiento $q$ continuos, \emph{iguales para todos los plazos} (en FX, $r=r_d$ y $q=r_f$), y una lista de
+cotizaciones $(\K,T,\text{call o put},V)$
+(\codigo{include/qf/models/heston_calibrator.hpp}{OptionQuote}). La prima $V$ es un valor presente, en moneda
+doméstica por unidad del subyacente. El desk no usa este camino: entrega volatilidades al constructor.
+
+\paragraph{Fórmula que se invierte.} Para cada cotización se busca la $\sigma$ que resuelve
+\begin{equation}\label{eq:cap04-implicita}
+  g(\sigma)=V_{\mathrm{BS}}(S_0,\K,T,r,q,\sigma)-V=0,
+\end{equation}
+con $V_{\mathrm{BS}}$ el call o el put de la ecuación~\eqref{eq:cap04-bs}, que con $q=r_f$ es
+Garman--Kohlhagen (\codigo{src/pricingengines/blackscholes.cpp}{impliedVolatility}). La volatilidad implícita es
+el valor de $\sigma$ que reproduce el precio de mercado; no hay despeje en forma cerrada y se obtiene por
+búsqueda iterativa \citep[\S15.11, p.~358]{hull2021}. A igual strike y plazo, la paridad put--call hace que
+call y put europeos tengan la misma volatilidad implícita \citep[\S20.1, pp.~451--452]{hull2021}, así que cada
+celda puede cotizarse con cualquiera de los dos.
+
+\paragraph{Método numérico.} Brent sobre el intervalo $\sigma\in[10^{-6},5]$, combinando interpolación
+cuadrática inversa, secante y bisección (\codigo{src/math/rootfinding.cpp}{brent}). Termina cuando el ancho del
+intervalo de \emph{volatilidad} es menor que $10^{-6}$; la tolerancia no es sobre el error de precio. El máximo
+es de 100 iteraciones; si se agotan lanza \texttt{std::runtime\_error}. Hull ilustra la búsqueda por bisección y
+menciona Newton--Raphson como alternativa más potente \citep[\S15.11, p.~358]{hull2021}; el código usa Brent.
+
+\paragraph{Primas fuera de las cotas de arbitraje.} Las cotas de una opción europea con rendimiento continuo
+\citep[\S17.3, ecs.~17.1--17.2, p.~389; para divisas, \S17.5, p.~394]{hull2021} son
+\begin{equation}\label{eq:cap04-cotas}
+  \max(S_0e^{-qT}-\K e^{-rT},0)\le c\le S_0e^{-qT},\qquad
+  \max(\K e^{-rT}-S_0e^{-qT},0)\le p\le \K e^{-rT}
+\end{equation}
+(las inferiores son las de las ecuaciones citadas; las superiores son los límites de la
+ecuación~\eqref{eq:cap04-bs} cuando $\sigma\to\infty$). El código no las comprueba explícitamente. Primero
+rechaza con \texttt{std::invalid\_argument} una prima no finita o $\le0$. Después, una prima por debajo de la
+cota inferior o por encima de la superior deja $g$ con el mismo signo en los dos extremos del intervalo y Brent
+lanza \texttt{std::invalid\_argument}; lo mismo pasa con una prima dentro de las cotas cuya volatilidad quede
+fuera de $[10^{-6},5]$. No se recorta la prima ni se omite la cotización: falla toda la construcción. Una prima
+igual o muy cercana a la cota inferior no se detecta como tal: ahí el precio casi no depende de $\sigma$ y la
+volatilidad devuelta no es informativa.
+
+\paragraph{Rejilla.} Los pilares son los plazos y strikes distintos de la lista; dos valores que difieren menos
+de $10^{-9}$ en términos relativos (con un piso de 1 para la escala) se toman como el mismo. Cada par
+$(\K,T)$ debe aparecer exactamente una vez: una celda repetida o faltante lanza
+\texttt{std::invalid\_argument}. La rejilla invertida pasa por el constructor, con sus mismas condiciones (al
+menos dos plazos y dos strikes, y varianza total no decreciente a strike fijo).
 
 \subsection{Opción de FX: Garman--Kohlhagen}\label{sec:cap04-gk}
 
@@ -301,7 +385,9 @@ Para la opción de FX (\codigo{tests/test_fx_option.cpp}{FxOption}, suite \textt
   \item \texttt{VolIsTakenFromSurfaceWhenPresent}: la volatilidad sale de la superficie cuando existe.
 \end{itemize}
 La superficie se prueba en \codigo{tests/test_volsurface.cpp}{VolSurface} (recuperación en los pilares,
-extrapolación plana en volatilidad, ancla del extremo corto y rechazo de arbitraje de calendario) y
+extrapolación plana en volatilidad, ancla del extremo corto, rechazo de arbitraje de calendario y, para
+\texttt{fromQuotes}, recuperación de volatilidades conocidas a partir de sus primas, rejilla incompleta y primas
+nulas o no finitas; no hay prueba de una prima positiva fuera de las cotas ni cifra publicada reproducida) y
 Black--Scholes en \codigo{tests/test_pricingengines.cpp}{blackScholes} (paridad put-call, valores conocidos, signos
 de las griegas). En el backend,
 \codigo{desk/api/tests/test_price_fx.py}{test_fx_forward_matches_interest_parity},
@@ -334,8 +420,11 @@ superficie, que solo prueban las pruebas propias de este capítulo.
           ni puntos forward cotizados como insumo del producto (solo en la calibración de \texttt{MXN-USD}).
     \item \emph{Opción de FX.} Europea. No hay prima inicial ni pago de prima (Metodología, «Estados»: «sin prima ni pago
           inicial»), ni ejercicio automático: una opción vencida sin ejercicio registrado vale cero con aviso.
-          No se calculan theta ni rho. La superficie está en strike, no en delta, y es lineal en strike con
-          extrapolación plana en strike y en volatilidad.
+          No se calculan theta ni rho. La superficie está en strike, no en delta, sin ajuste de sonrisa; el desk
+          la usa lineal en strike, con extrapolación plana en strike y, en plazo, plana en volatilidad.
+    \item \emph{Superficie.} La comprobación de calendario es a strike fijo, no a moneyness a plazo fija, y no
+          hay comprobación de arbitraje en strike (sección~\ref{sec:cap04-superficie}).
+          \texttt{fromQuotes} supone $r$ y $q$ iguales en todos los plazos.
     \item \emph{Colateral.} El pricer descuenta con \texttt{TIIE-F}; la valuación del portafolio usa
           \texttt{MXN-USD} cuando la contraparte tiene colateral en dólares y el snapshot trae la curva;
           sin la curva, usa \texttt{TIIE-F} con el aviso \texttt{no\_csa\_curve}. Los puntos forward cotizados se
@@ -361,4 +450,6 @@ superficie, que solo prueban las pruebas propias de este capítulo.
 La opción de FX sigue a \citet{garman1983}, que adapta la fórmula de \citet{black1973} y \citet{merton1973} con
 la tasa foránea como rendimiento por dividendos; la forma sobre el forward es la de \citet{black1976}. Las
 relaciones de paridad cubierta, de paridad put-call y las griegas están en \citet{hull2018}, y las convenciones
-de cotización de volatilidad en FX en \citet{wystup2017}.
+de cotización de volatilidad en FX en \citet{wystup2017}. La volatilidad implícita, las superficies y las cotas
+de precio de la opción europea están en \citet{hull2021}; la varianza total y la interpolación sin arbitraje de
+calendario, en \citet{gatheral2006}.
