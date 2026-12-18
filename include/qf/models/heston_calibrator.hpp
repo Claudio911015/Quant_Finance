@@ -13,7 +13,7 @@ struct OptionQuote {
     double strike;                    ///< Strike price.
     double maturity;                  ///< Time to expiry in years.
     instruments::OptionType type;     ///< Call or Put.
-    double marketPrice;               ///< Observed (undiscounted) option premium.
+    double marketPrice;               ///< Observed option premium (present value, discounted at r).
 };
 
 /// Loss space for the calibration objective.
