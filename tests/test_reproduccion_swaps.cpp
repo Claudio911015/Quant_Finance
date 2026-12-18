@@ -85,8 +85,9 @@ TEST(ReproduccionSwaps, Hull2021Ejemplo7_3ValorDeLosBonos) {
 }
 
 // Hull 2021, cap. 7, Ejemplo 7.3, p. 192: V_swap = S0*B_F - B_D = 0.9629 millones de dólares (recibe
-// yenes, paga dólares). Hull usa S0 = 1/110 redondeado a 0.009091 (Ejemplo 7.2, p. 190); con 1/110
-// exacto el valor sería 0.96279. Tolerancia 5e-5: el libro imprime 4 decimales.
+// yenes, paga dólares). La p. 192 escribe (1,252.01/110) - 10.4191 = 0.9629, pero esa cuenta da 0.9628;
+// el 0.9629 se obtiene con el spot redondeado 0.009091 del Ejemplo 7.2 (p. 190), que es el que usa esta
+// prueba. Tolerancia 5e-5: el libro imprime 4 decimales.
 TEST(ReproduccionSwaps, Hull2021Ejemplo7_3ValorDelSwap) {
     const double bd = bondValue(10.0, 0.04, 0.025);
     const double bf = bondValue(1200.0, 0.03, 0.015);
