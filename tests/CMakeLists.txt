@@ -35,6 +35,7 @@ if(GTest_FOUND)
         test_xccy_bootstrap.cpp
         test_fx_forward.cpp
         test_reproduccion_fx.cpp
+        test_reproduccion_curvas.cpp
         test_fx_option.cpp
         test_delta_normal_var.cpp
         test_bond_cashflows.cpp
