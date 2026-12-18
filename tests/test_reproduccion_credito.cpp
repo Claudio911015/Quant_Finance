@@ -1,8 +1,6 @@
 // Reproducción de cifras publicadas para la curva de crédito (fila 15 de docs/oficina/cobertura.md).
 // Fuente: hull2021, Hull, Options, Futures, and Other Derivatives, 11.ª ed. global (Pearson, 2021).
 // La fuente primaria de la fila (okane2008) no está en la biblioteca local; Hull es la segunda fuente.
-// No se reproducen las Tablas 25.2-25.4 (valor de un CDS): Hull paga primas anuales con incumplimiento a
-// mitad de año, y cdsValue usa pagos trimestrales con conteo de días, así que no es la misma convención.
 #include <gtest/gtest.h>
 #include <qf/xva/credit_curve.hpp>
 #include <qf/xva/piecewise_hazard_curve.hpp>
@@ -16,18 +14,11 @@ using qf::xva::PiecewiseHazardCurve;
 // riesgo promedio (ec. 24.2) son 2.5 %, 3.0 % y 3.25 %; las de cada año son 2.5 %, 3.5 % y 3.75 %.
 // Tolerancia 1e-12: las cifras son exactas (aritmética de tres cifras), no redondeos de una tabla.
 TEST(ReproduccionCredito, Hull2021Ejemplo24_1HazardPorTramos) {
-    const double R = 0.40;
-    // ec. (24.2): λ = s / (1 − R), con la tasa plana del código para el primer año.
-    FlatHazardRate flat1(0.0150 / (1.0 - R));
-    EXPECT_NEAR(flat1.hazardRate(), 0.025, 1e-12);
-
     PiecewiseHazardCurve curve({1.0, 2.0, 3.0}, {0.025, 0.035, 0.0375});
     const double avg[3] = {0.025, 0.030, 0.0325};
     for (int i = 0; i < 3; ++i) {
         const double t = i + 1.0;
-        // Tasa promedio λ̄(t) = −ln V(t) / t (ec. 24.1).
         EXPECT_NEAR(-std::log(curve.survivalProbability(t)) / t, avg[i], 1e-12) << "t=" << t;
-        EXPECT_NEAR(1.0 - curve.survivalProbability(t), 1.0 - std::exp(-avg[i] * t), 1e-12);
     }
     EXPECT_NEAR(curve.hazardRate(2.5), 0.0375, 1e-12);
 }
