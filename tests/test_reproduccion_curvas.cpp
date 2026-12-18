@@ -1,7 +1,5 @@
 // Reproducción de cifras publicadas para curvas (fila 6 de docs/oficina/cobertura.md).
 // Fuente: hull2021, Hull, Options, Futures, and Other Derivatives, 11.ª ed. global (Pearson, 2021).
-// Fujii, Shimada y Takahashi (fujii2010.txt) solo publica fórmulas, sin cifras; Lichters 2015, Tabla 4.1,
-// publica spreads pero no factores de descuento. Se usa el ejemplo resuelto de Hull con forwards de divisas.
 #include <gtest/gtest.h>
 #include <qf/termstructure/xccy_bootstrap.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
@@ -17,7 +15,7 @@ using namespace qf::termstructure;
 // con 6 decimales (error relativo máximo 5e-7/0.009182 = 5.4e-5, en el año 1) y DF = S*DFu*F, con DF ≈ 0.985.
 TEST(ReproduccionCurvas, Hull2021Ejemplo7_2DescuentoImplicitoEnForwards) {
     const YieldCurve usd({0.5, 1.0, 2.0, 3.0, 5.0}, {0.025, 0.025, 0.025, 0.025, 0.025});
-    const YieldCurve proj({0.5, 1.0, 2.0, 3.0, 5.0}, {0.015, 0.015, 0.015, 0.015, 0.015});
+    const YieldCurve proj({0.5, 1.0, 2.0, 3.0, 5.0}, {0.03, 0.03, 0.03, 0.03, 0.03});
     const double forward[3] = {0.009182, 0.009275, 0.009368};
     std::vector<FxForwardQuote> q;
     for (int k = 1; k <= 3; ++k) q.push_back({365 * k, 1.0 / forward[k - 1] - 110.0});
