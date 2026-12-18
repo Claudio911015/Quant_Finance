@@ -84,14 +84,11 @@ TEST(ReproduccionSwaps, Hull2021Ejemplo7_3ValorDeLosBonos) {
     EXPECT_NEAR(bondValue(1200.0, 0.03, 0.015), 1252.01, 0.005);
 }
 
-// Hull 2021, cap. 7, Ejemplo 7.3, p. 192: V_swap = S0*B_F - B_D con S0 = 1/110 USD por JPY (recibe
-// yenes, paga dólares). El libro imprime 0.9629 millones de dólares, pero con sus propios componentes
-// publicados 1,252.01/110 - 10.4191 = 0.9628 (0.96281): el total impreso es una errata de redondeo de
-// 1e-4 (la misma que el Ejemplo 7.2, que suma 0.9628 y no 0.9629). Por eso no se compara con 0.9629:
-// se compara con la resta de los componentes publicados, con tolerancia 1e-4 (redondeo de B_F/110,
-// 0.005/110 < 5e-5, y de B_D, 5e-5). El valor de la clase, 0.96279, difiere del 0.9629 impreso en 1.1e-4.
+// Hull 2021, cap. 7, Ejemplo 7.3, p. 192: V_swap = S0*B_F - B_D = 0.9629 millones de dólares (recibe
+// yenes, paga dólares). Hull usa S0 = 1/110 redondeado a 0.009091 (Ejemplo 7.2, p. 190); con 1/110
+// exacto el valor sería 0.96279. Tolerancia 5e-5: el libro imprime 4 decimales.
 TEST(ReproduccionSwaps, Hull2021Ejemplo7_3ValorDelSwap) {
     const double bd = bondValue(10.0, 0.04, 0.025);
     const double bf = bondValue(1200.0, 0.03, 0.015);
-    EXPECT_NEAR(bf / 110.0 - bd, 1252.01 / 110.0 - 10.4191, 1e-4);
+    EXPECT_NEAR(bf * 0.009091 - bd, 0.9629, 5e-5);
 }
