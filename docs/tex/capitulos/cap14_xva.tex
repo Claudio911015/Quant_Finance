@@ -406,16 +406,21 @@ esperada en el punto medio de cada intervalo (ec.~9.1). La sección~9.1 no defin
 \citet[\S24.7, pp.~573--574]{hull2021} da los conceptos equivalentes con otros nombres: la exposición $\max(V,0)$, con $V$ el
 valor total de las operaciones, promediada entre trayectorias (EPE); en forma análoga, la exposición de la contraparte al
 banco (ENE); y la \emph{peak exposure}, un percentil alto de las exposiciones simuladas (PFE empírica). La nomenclatura es la
-de \citet{gregory2020}. El código se aparta de Hull en dos puntos: Hull evalúa la exposición en el punto medio de cada
-intervalo y el CVA del código usa la del extremo derecho (\emph{Discretización}, sección~\ref{sec:cap14-xva}); y en el
+de \citet{gregory2020}. Frente a Hull, el código se aparta en lo siguiente. Hull evalúa la exposición en el punto medio de
+cada intervalo y el CVA del código usa la del extremo derecho (\emph{Discretización}, sección~\ref{sec:cap14-xva}). En el
 ejemplo de Hull (97.5\,\%, $10\,000$ trayectorias) la \emph{peak exposure} es la 250-ésima exposición más alta, mientras que
-la regla de rango de arriba toma la 251-ésima. No hay colateral: la exposición es la bruta del neto. La malla es la de
-\texttt{reportDays} (con $d_0=0$), sobre una simulación diaria; el número de trayectorias es \texttt{SimConfig::nPaths}, y la
-trayectoria $p$ usa la semilla $(\texttt{seed},p)$, de modo que no depende de las operaciones ni del horizonte. Las tasas las
-simula Hull-White de un factor por moneda con FX lognormal correlacionado (\texttt{ExposureModel}, sección~\ref{sec:cap14-paso}).
+la regla de rango de arriba toma la 251-ésima. Con acuerdo de colateral, Hull estima en cada trayectoria el colateral en
+poder de cada parte con un \emph{margin period of risk}, típicamente de 10 o 20 días \citep[\S24.7, p.~573; lo ilustra el
+Ejemplo~24.4]{hull2021}; el código no modela colateral en la exposición.
+
+El número de trayectorias del motor es \texttt{SimConfig::nPaths}, y las tasas las simula Hull-White de un factor por moneda
+con FX lognormal correlacionado (\texttt{ExposureModel}, sección~\ref{sec:cap14-paso}).
 La función anterior \codigo{include/qf/xva/exposure_profile.hpp}{simulateExposure} (con \texttt{NettingSet} y
-\texttt{ExposurePoint}) usa las definiciones de EPE, ENE ($\max(-V,0)$) y PFE de esta sección, con la malla y las trayectorias
-de \texttt{CVACalculator} (capítulo~\ref{cap:hull-white}); el cuantil por omisión es $0.95$ y no se descuenta.
+\texttt{ExposurePoint}) usa las definiciones de EPE, ENE ($\max(-V,0)$) y PFE de esta sección. Mide en las fechas
+\texttt{SimParams::monitorDates}; simula con el modelo de tasa que recibe $\max(\lceil 252\,T_{\max}\rceil,10)$ pasos, con
+$T_{\max}$ la última de esas fechas (el esquema de Euler de Hull-White está en el capítulo~\ref{cap:hull-white}), y
+\texttt{SimParams::nPaths} trayectorias, la $p$ con semilla $\texttt{seed}+p$
+(\codigo{src/xva/exposure_profile.cpp}{simulateExposure}). El cuantil por omisión es $0.95$ y no se descuenta.
 \begin{diferencia}
   Respecto de \citet[cap.~11]{gregory2020}:
   \begin{itemize}
