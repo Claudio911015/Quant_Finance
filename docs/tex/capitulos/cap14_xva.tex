@@ -401,9 +401,15 @@ Las definiciones de exposición positiva y negativa, EPE, ENE y PFE son las de \
 compensación: $V_p(t_i)$ es el valor neto, en \MXN, de todos sus swaps y cross currency swaps en la trayectoria $p$, y
 $V^+$, $V^-$ se toman sobre ese neto, no operación por operación. Es la lectura de \citet[\S9.1, p.~216]{hull2021}, para quien
 con un acuerdo de neteo todas las operaciones vigentes entre las dos partes se consideran como un solo derivado en el
-incumplimiento. Hull describe en ese pasaje el neteo, y en la p.~217 el CVA como suma de probabilidad de incumplimiento por valor
-presente de la pérdida esperada en el punto medio de cada intervalo (ec.~9.1); no define EPE, ENE ni PFE, por lo que esas
-definiciones se atribuyen solo a \citet{gregory2020}. No hay colateral: la exposición es la bruta del neto. La malla es la de
+incumplimiento. En la p.~217 escribe el CVA como suma de probabilidad de incumplimiento por valor presente de la pérdida
+esperada en el punto medio de cada intervalo (ec.~9.1). La sección~9.1 no define EPE, ENE ni PFE, pero
+\citet[\S24.7, pp.~573--574]{hull2021} da los conceptos equivalentes con otros nombres: la exposición $\max(V,0)$, con $V$ el
+valor total de las operaciones, promediada entre trayectorias (EPE); en forma análoga, la exposición de la contraparte al
+banco (ENE); y la \emph{peak exposure}, un percentil alto de las exposiciones simuladas (PFE empírica). La nomenclatura es la
+de \citet{gregory2020}. El código se aparta de Hull en dos puntos: Hull evalúa la exposición en el punto medio de cada
+intervalo y el CVA del código usa la del extremo derecho (\emph{Discretización}, sección~\ref{sec:cap14-xva}); y en el
+ejemplo de Hull (97.5\,\%, $10\,000$ trayectorias) la \emph{peak exposure} es la 250-ésima exposición más alta, mientras que
+la regla de rango de arriba toma la 251-ésima. No hay colateral: la exposición es la bruta del neto. La malla es la de
 \texttt{reportDays} (con $d_0=0$), sobre una simulación diaria; el número de trayectorias es \texttt{SimConfig::nPaths}, y la
 trayectoria $p$ usa la semilla $(\texttt{seed},p)$, de modo que no depende de las operaciones ni del horizonte. Las tasas las
 simula Hull-White de un factor por moneda con FX lognormal correlacionado (\texttt{ExposureModel}, sección~\ref{sec:cap14-paso}).
@@ -919,7 +925,9 @@ curva plana, y con margen delgado precisamente por este sesgo. \texttt{CVACalcul
 % -------------------------------------------------------------------------------------------------
 \section{Referencias}\label{sec:cap14-referencias}
 
-Las definiciones de EPE, ENE y PFE siguen a \citet[cap.~11]{gregory2020}; el neteo por conjunto y el CVA por intervalos, a \citet[\S9.1, pp.~216--217]{hull2021}; las de CVA y DVA y su lectura como
+Las definiciones de EPE, ENE y PFE siguen a \citet[cap.~11]{gregory2020}; el neteo por conjunto, a \citet[\S9.1, p.~216]{hull2021}; los conceptos equivalentes de exposición y de \emph{peak exposure}, a
+\citet[\S24.7, pp.~573--574]{hull2021}; el CVA por intervalos, a \citet[\S9.1, p.~217]{hull2021}, con la desviación de que aquí
+se usa el extremo derecho de cada intervalo y no el punto medio; las de CVA y DVA y su lectura como
 integrales de la exposición esperada contra la probabilidad de incumplimiento, a \citet[ecs.~17.3 y~17.8]{gregory2020},
 \citet[ecs.~3.13 y~3.47]{green2016} y \citet{brigo2013}; el FVA simétrico, a \citet[cap.~18]{gregory2020}; el modelo de tasa corta de un factor y su forma de Markov, a
 \citet{hull1990}, \citet{ritchken1995} y \citet{andersen2010}, y la representación de Markov que se llama «de Cheyette», a \citet{cheyette2001}; el precio afín del cupón cero y la dinámica de un factor, a \citet{brigo2006}; la
