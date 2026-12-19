@@ -40,6 +40,7 @@ if(GTest_FOUND)
         test_delta_normal_var.cpp
         test_bond_cashflows.cpp
         test_bond_schedule.cpp
+        test_hullwhite_calibration.cpp
     )
 
     target_link_libraries(qf_tests PRIVATE qf GTest::gtest_main)
