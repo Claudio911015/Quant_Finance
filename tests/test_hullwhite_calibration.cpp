@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 #include <qf/models/hullwhite_calibration.hpp>
+#include <qf/math/daycount.hpp>
 #include <qf/math/interpolation.hpp>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -97,7 +99,24 @@ TEST(HullWhiteCalibration, InconsistentPricesTerminateWithLargeError)
     const CapFloorQuote low = capFloor(CapFloorType::Cap, 0.05, 5.0);
     CapFloorQuote high = low;
     high.marketPrice *= 2.0;
-    EXPECT_GT(calibrateHullWhite(curve(), {low, high}).rmse, 0.1);
+    // With x = model / p the objective is (x − 1)² + (x/2 − 1)², minimal at x = 1.2,
+    // with errors 0.2 and −0.4: rmse = sqrt(0.20 / 2) = sqrt(0.1).
+    EXPECT_NEAR(calibrateHullWhite(curve(), {low, high}).rmse, std::sqrt(0.1), 1e-6);
+}
+
+TEST(HullWhiteCalibration, AcceptsPremiumNearTheLowerBoundFromAnyStart)
+{
+    // At-the-money caplet on [0.5, 1] (the one starting today is worth zero), priced
+    // at a high a and the minimum sigma: below the price at (a = 0.1, minimum sigma).
+    const double tau = qf::math::periodFraction(2.0, qf::math::DayCountConvention::ACT_365);
+    const double strike = (curve().discountFactor(0.5) / curve().discountFactor(1.0) - 1.0) / tau;
+    CapFloorQuote q{CapFloorType::Cap, 1e6, strike, 1.0, 2.0, 0.0};
+    q.marketPrice = CapFloor(q.type, q.notional, strike, q.maturity, q.frequency,
+                             0.5, 1e-6).price(curve());
+    for (double a0 : {0.1, 1.0}) {
+        SCOPED_TRACE(a0);
+        EXPECT_LT(calibrateHullWhite(curve(), {q}, a0, 0.01).rmse, 1e-6);
+    }
 }
 
 TEST(HullWhiteCalibration, RejectsBadInput)

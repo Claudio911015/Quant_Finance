@@ -50,13 +50,13 @@ HullWhiteCalibration calibrateHullWhite(const termstructure::YieldCurve& curve,
     };
 
     // Premia grow with sigma and fall with a, so each quote must lie between the
-    // price at minimum sigma and the price at (minimum a, maximum sigma).
+    // price at (maximum a, minimum sigma) and the price at (minimum a, maximum sigma).
     for (std::size_t i = 0; i < quotes.size(); ++i) {
         const double p = market(quotes[i]);
         const std::string name = "calibrateHullWhite: quote " + std::to_string(i);
         if (!(p > 0.0) || !std::isfinite(p))
             throw std::invalid_argument(name + " has a premium that is not positive and finite");
-        const double lowest  = price(quotes[i], initialA, kMinSigma);
+        const double lowest  = price(quotes[i], kMaxA, kMinSigma);
         const double highest = price(quotes[i], kMinA, kMaxSigma);
         if (p < lowest * (1.0 - 1e-8) || p > highest)
             throw std::invalid_argument(
