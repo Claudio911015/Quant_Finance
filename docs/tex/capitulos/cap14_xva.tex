@@ -419,7 +419,7 @@ La función anterior \codigo{include/qf/xva/exposure_profile.hpp}{simulateExposu
 \texttt{ExposurePoint}) usa las definiciones de EPE, ENE ($\max(-V,0)$) y PFE de esta sección. Mide en las fechas
 \texttt{SimParams::monitorDates}; simula con el modelo de tasa que recibe $\max(\lceil 252\,T_{\max}\rceil,10)$ pasos, con
 $T_{\max}$ la última de esas fechas (el esquema de Euler de Hull-White está en el capítulo~\ref{cap:hull-white}), y
-\texttt{SimParams::nPaths} trayectorias, la $p$ con semilla $\texttt{seed}+p$
+\texttt{SimParams::nPaths} trayectorias, la $p$ con semilla $\texttt{seed}+p$ (\texttt{seed} es aleatoria si no se da)
 (\codigo{src/xva/exposure_profile.cpp}{simulateExposure}). El cuantil por omisión es $0.95$ y no se descuenta.
 \begin{diferencia}
   Respecto de \citet[cap.~11]{gregory2020}:
