@@ -396,6 +396,20 @@ el XVA y usan siempre la cuenta bancaria \cTIIE\ simulada, aun cuando el colater
 Todo se calcula en \codigo{src/xva/exposure_engine.cpp}{ExposureEngine::simulate}.
 
 Las definiciones de exposición positiva y negativa, EPE, ENE y PFE son las de \citet[cap.~11]{gregory2020}.
+
+\emph{Neteo, colateral, malla y modelo.} Cada \codigo{include/qf/xva/exposure_engine.hpp}{NettingSetSpec} es un conjunto de
+compensación: $V_p(t_i)$ es el valor neto, en \MXN, de todos sus swaps y cross currency swaps en la trayectoria $p$, y
+$V^+$, $V^-$ se toman sobre ese neto, no operación por operación. Es la lectura de \citet[\S9.1, p.~216]{hull2021}, para quien
+con un acuerdo de neteo todas las operaciones vigentes entre las dos partes se consideran como un solo derivado en el
+incumplimiento. Hull describe en ese pasaje el neteo, y en la p.~217 el CVA como suma de probabilidad de incumplimiento por valor
+presente de la pérdida esperada en el punto medio de cada intervalo (ec.~9.1); no define EPE, ENE ni PFE, por lo que esas
+definiciones se atribuyen solo a \citet{gregory2020}. No hay colateral: la exposición es la bruta del neto. La malla es la de
+\texttt{reportDays} (con $d_0=0$), sobre una simulación diaria; el número de trayectorias es \texttt{SimConfig::nPaths}, y la
+trayectoria $p$ usa la semilla $(\texttt{seed},p)$, de modo que no depende de las operaciones ni del horizonte. Las tasas las
+simula Hull-White de un factor por moneda con FX lognormal correlacionado (\texttt{ExposureModel}, sección~\ref{sec:cap14-paso}).
+La función anterior \codigo{include/qf/xva/exposure_profile.hpp}{simulateExposure} (con \texttt{NettingSet} y
+\texttt{ExposurePoint}) usa las definiciones de EPE, ENE ($\max(-V,0)$) y PFE de esta sección, con la malla y las trayectorias
+de \texttt{CVACalculator} (capítulo~\ref{cap:hull-white}); el cuantil por omisión es $0.95$ y no se descuenta.
 \begin{diferencia}
   Respecto de \citet[cap.~11]{gregory2020}:
   \begin{itemize}
@@ -905,7 +919,7 @@ curva plana, y con margen delgado precisamente por este sesgo. \texttt{CVACalcul
 % -------------------------------------------------------------------------------------------------
 \section{Referencias}\label{sec:cap14-referencias}
 
-Las definiciones de EPE, ENE y PFE siguen a \citet[cap.~11]{gregory2020}; las de CVA y DVA y su lectura como
+Las definiciones de EPE, ENE y PFE siguen a \citet[cap.~11]{gregory2020}; el neteo por conjunto y el CVA por intervalos, a \citet[\S9.1, pp.~216--217]{hull2021}; las de CVA y DVA y su lectura como
 integrales de la exposición esperada contra la probabilidad de incumplimiento, a \citet[ecs.~17.3 y~17.8]{gregory2020},
 \citet[ecs.~3.13 y~3.47]{green2016} y \citet{brigo2013}; el FVA simétrico, a \citet[cap.~18]{gregory2020}; el modelo de tasa corta de un factor y su forma de Markov, a
 \citet{hull1990}, \citet{ritchken1995} y \citet{andersen2010}, y la representación de Markov que se llama «de Cheyette», a \citet{cheyette2001}; el precio afín del cupón cero y la dinámica de un factor, a \citet{brigo2006}; la
