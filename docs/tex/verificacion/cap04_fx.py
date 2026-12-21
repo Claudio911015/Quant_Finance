@@ -13,6 +13,7 @@ import comun  # primero: arregla sys.path
 from desk.api import db, market, seed_market
 from desk.api.pricing import PRODUCTS
 from desk.api.qf import qfpy
+from desk.api.tests import test_reproduccion_fx
 
 LINEAL = qfpy.InterpolationMethod.Linear
 
@@ -104,4 +105,8 @@ for lado, id_ in (("MXN", "mxn"), ("USD", "usd")):
     r = fwd.price(params, demo.with_collateral(lado))
     comun.comprobar("cap04-fwd-pv-" + id_, r["pv"], 1e-3)
     comun.comprobar("cap04-fwd-" + id_, r["risk"]["forward"], 1e-7)
+
+# --- Hull 2021, Ejemplo 17.2: mismas aserciones que la prueba de pytest del desk ---
+test_reproduccion_fx.test_hull2021_ejemplo_17_2_vol_20()
+test_reproduccion_fx.test_hull2021_ejemplo_17_2_vol_10()
 comun.terminar()
