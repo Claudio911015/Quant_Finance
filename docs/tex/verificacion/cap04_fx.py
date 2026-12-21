@@ -104,4 +104,10 @@ for lado, id_ in (("MXN", "mxn"), ("USD", "usd")):
     r = fwd.price(params, demo.with_collateral(lado))
     comun.comprobar("cap04-fwd-pv-" + id_, r["pv"], 1e-3)
     comun.comprobar("cap04-fwd-" + id_, r["risk"]["forward"], 1e-7)
+
+# --- Hull 2021, Ejemplo 17.2: mismas aserciones que la prueba de pytest del desk ---
+from desk.api.tests import test_reproduccion_fx
+
+test_reproduccion_fx.test_hull2021_ejemplo_17_2_vol_20()
+test_reproduccion_fx.test_hull2021_ejemplo_17_2_vol_10()
 comun.terminar()
