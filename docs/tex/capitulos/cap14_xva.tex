@@ -779,11 +779,17 @@ y \codigo{desk/api/tests/test_credit_curves.py}{test_put_negative_intensity_is_4
 de inicio futuro, con descuento MXN-USD, en \USD\ y en XCCY (diferencia con el \texttt{npv} del desk menor que
 $10^{-6}$ del nocional), y con volatilidad cero el valor a un día difiere del inicial en no más que el devengo de un día.
 
-\paragraph{Martingalas.} Es la prueba que valida las derivas. Para una operación con flujos, el estadístico
+\paragraph{Martingalas.} Es la prueba que valida las derivas. Para una operación con flujos se define el estadístico
 \begin{equation}\label{eq:cap14-martingala}
   Z_D(t)=\frac{V(t)}{D(t)}+\sum_{t_f\in(0,t]}\frac{\mathrm{CF}(t_f)}{D(t_f)}
+  +\mathbf 1_{\{t>0,\;0\le t_0\le t\}}\,\frac{\mathrm{CF}_0}{D(t_0)}
 \end{equation}
-(valor más flujos pagados, ambos deflactados) debe tener media $V(0)$ para el numerario $D$ adecuado: la cuenta
+donde $\mathrm{CF}(t_f)$ son solo los cupones y el intercambio final pagados en $t_f$, y $\mathrm{CF}_0$ es el
+intercambio inicial, fechado en $t_0$ (cero si la operación no lo tiene). El intercambio inicial nunca entra en la
+suma, así que no se cuenta dos veces. En $t=0$ el indicador vale cero y $Z_D(0)=V(0)$, porque un intercambio fechado
+hoy ($t_0=0$) está dentro de $V(0)$; para $t>0$ ese intercambio ya salió de $V(t)$ y cuenta como pagado. Si $t_0>0$,
+está en $V(t)$ mientras $t<t_0$ y cuenta como pagado desde $t=t_0$. El estadístico (valor más flujos pagados, ambos
+deflactados) debe tener media $V(0)$ para el numerario $D$ adecuado: la cuenta
 bancaria \cTIIE\ $\mathcal B(t)$ para un swap \MXN\ con colateral \MXN, y la cuenta de colateral $\mathcal B(t)/q(t)$ para el
 swap \USD\ y el XCCY, porque sus flujos se descuentan con $P_{\mathrm M}(\cdot)\,q(\cdot)/q(t)$ y $X_t\,q(t)\,\mathcal B_{\mathrm U}(t)/\mathcal B(t)$
 es martingala con la deriva de la ecuación~\eqref{eq:cap14-fx}. Las pruebas exigen que la media difiera de
@@ -791,6 +797,7 @@ $V(0)$ en menos de tres errores estándar a 1, 3 y 5 años, con semilla fija
 (\codigo{tests/test_ExposureEngine.cpp}{MartingaleMxnSwapTiieAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleUsdSwapCollateralAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleXccyCollateralAccount},
+\codigo{tests/test_ExposureEngine.cpp}{MartingaleXccyStartingTodayCollateralAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleCsaSwapAndAgedSwapCollateralAccount}). El estadístico lo calcula
 \codigo{src/xva/exposure_engine.cpp}{ExposureEngine::deflatedValueStats} (con
 \codigo{src/xva/exposure_engine.cpp}{paidFlowsDeflated}), que no está expuesto en Python. Con los parámetros de

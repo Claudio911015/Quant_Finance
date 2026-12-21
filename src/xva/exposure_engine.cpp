@@ -793,7 +793,8 @@ Real setValue(const CompiledSet& set, const Context<Real>& c, int d, const Bonds
     return total;
 }
 
-// Cash flows paid in (0, d], deflated by D(day), for the martingale statistic (double only).
+// Cash flows paid in (0, d], deflated by D(day), for the martingale statistic (double only). For d > 0 this
+// includes the initial exchange dated today (startDays == 0), which is in V(0) and has left V(d).
 double paidFlowsDeflated(const CompiledSet& set, int d, const PathData<double>& path, Deflator deflator,
                          const Grid<double>& g)
 {
@@ -816,7 +817,8 @@ double paidFlowsDeflated(const CompiledSet& set, int d, const PathData<double>& 
                 total += convert(L.floatSign * L.notional * (factor - 1.0)
                                  + L.rateSign * L.notional * L.rate * per.tau, per.payDay);
             }
-            if (L.initEx && L.startDays > 0 && L.startDays <= d)
+            // The initial exchange dated today is in V(0) (see unpaid): it counts as paid for d > 0, not for d = 0.
+            if (L.initEx && L.startDays >= 0 && !unpaid(L.startDays, d))
                 total += convert(L.exSign * (-L.notional), L.startDays);
             if (L.finalEx && L.periods.back().payDay <= d)
                 total += convert(L.exSign * L.notional, L.periods.back().payDay);
