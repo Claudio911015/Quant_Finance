@@ -1,11 +1,15 @@
-// Reproducción de cifras publicadas para FX (fila 20 de docs/oficina/cobertura.md).
+// Reproducción de cifras publicadas para FX (filas 20 y 24 de docs/oficina/cobertura.md).
 // Fuente: hull2021, Hull, Options, Futures, and Other Derivatives, 11.ª ed. global (Pearson, 2021).
 // Hull usa tasas continuas; YieldCurve guarda tasas cero continuas, así que se montan curvas planas
 // con esas tasas. Con maturityDays = 365 * k, T = k años exactos.
 #include <gtest/gtest.h>
 #include <qf/instruments/fx_forward.hpp>
 #include <qf/core/market_environment.hpp>
+#include <qf/models/heston_calibrator.hpp>
+#include <qf/pricingengines/blackscholes.hpp>
+#include <qf/termstructure/volsurface.hpp>
 #include <cmath>
+#include <vector>
 
 using namespace qf::instruments;
 using qf::core::MarketEnvironment;
@@ -22,6 +26,27 @@ namespace {
         env.addCurve("FOR", flat(rFor));
         env.setSpot("PAR", spot);
         return env;
+    }
+
+    // Vol implícita que VolSurface::fromQuotes asigna a la prima de un call sobre la libra con
+    // S0 = K = 1.6, r = 0.08, rf = 0.11 y T = 1/3 años (4 meses; el libro redondea a 0.3333).
+    // fromQuotes exige una rejilla rectangular de al menos 2x2 y el ejemplo da una sola prima:
+    // las otras tres celdas son relleno, calls a vol plana 0.20 (no son cifras publicadas).
+    // Cada celda se invierte por separado, así que el relleno no influye en la devuelta.
+    double volDesdePrimaHull17_2(double prima) {
+        const double spot = 1.6, r = 0.08, rf = 0.11;
+        const auto call = OptionType::Call;
+        std::vector<qf::models::OptionQuote> quotes;
+        for (double t : {1.0 / 3.0, 2.0 / 3.0}) {
+            for (double k : {1.6, 1.7}) {
+                const bool publicada = t < 0.5 && k < 1.65;
+                const double precio = publicada ? prima
+                    : qf::pricingengines::blackScholes(
+                          {spot, k, r, rf, 0.20, t, call, ExerciseType::European}).price;
+                quotes.push_back({k, t, call, precio});
+            }
+        }
+        return qf::termstructure::VolSurface::fromQuotes(spot, r, rf, quotes).vols()[0][0];
     }
 }
 
@@ -70,4 +95,20 @@ TEST(ReproduccionFx, Hull2021Ejemplo7_2ValorDeCadaForward) {
                             "PAR", "DOM", "FOR");
         EXPECT_NEAR(fwd.npv(env), valor[k - 1], 5e-5) << "k=" << k;
     }
+}
+
+// Hull 2021, cap. 17, Ejemplo 17.2, pp. 394-395: un call a 4 meses con prima 0.043 tiene vol implícita
+// 14.1 %. Tolerancia 5e-4: el libro publica la vol en % con un decimal. Relleno de la rejilla: ver
+// volDesdePrimaHull17_2.
+TEST(ReproduccionFx, Hull2021Ejemplo17_2VolImplicitaDesdePrima) {
+    EXPECT_NEAR(volDesdePrimaHull17_2(0.043), 0.141, 5e-4);
+}
+
+// Hull 2021, cap. 17, Ejemplo 17.2, pp. 394-395: los precios publicados 0.0639 (vol 20 %) y 0.0285
+// (vol 10 %), invertidos. Tolerancia 1.5e-4: la prima tiene 4 decimales (error de hasta 5e-5) y la
+// vega es ~0.355 al 20 % y ~0.352 al 10 %, así que el redondeo equivale a unos 1.4e-4 de vol.
+// Relleno de la rejilla: ver volDesdePrimaHull17_2.
+TEST(ReproduccionFx, Hull2021Ejemplo17_2InversionDePreciosPublicados) {
+    EXPECT_NEAR(volDesdePrimaHull17_2(0.0639), 0.20, 1.5e-4);
+    EXPECT_NEAR(volDesdePrimaHull17_2(0.0285), 0.10, 1.5e-4);
 }
