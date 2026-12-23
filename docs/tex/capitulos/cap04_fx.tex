@@ -387,9 +387,11 @@ Para la opción de FX (\codigo{tests/test_fx_option.cpp}{FxOption}, suite \textt
 La superficie se prueba en \codigo{tests/test_volsurface.cpp}{VolSurface} (recuperación en los pilares,
 extrapolación plana en volatilidad, ancla del extremo corto, rechazo de arbitraje de calendario y, para
 \texttt{fromQuotes}, recuperación de volatilidades conocidas a partir de sus primas, rejilla incompleta y primas
-nulas o no finitas; no hay prueba de una prima positiva fuera de las cotas ni cifra publicada reproducida) y
+nulas o no finitas; no hay prueba de una prima positiva fuera de las cotas) y
 Black--Scholes en \codigo{tests/test_pricingengines.cpp}{blackScholes} (paridad put-call, valores conocidos, signos
-de las griegas). En el backend,
+de las griegas). \codigo{tests/test_reproduccion_fx.cpp}{ReproduccionFx} reproduce con \texttt{fromQuotes} el
+Ejemplo~17.2 de \citet[pp.~394--395]{hull2021} (prima $0.043 \to 14.1\,\%$; $0.0639 \to 20\,\%$;
+$0.0285 \to 10\,\%$). En el backend,
 \codigo{desk/api/tests/test_price_fx.py}{test_fx_forward_matches_interest_parity},
 \codigo{desk/api/tests/test_price_fx.py}{test_fx_option_put_call_parity_against_forward},
 \codigo{desk/api/tests/test_price_fx.py}{test_equity_option_matches_black_scholes_times_quantity} y
