@@ -137,8 +137,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="shell__sidebar">
         <div className="shell__brand">
           <svg viewBox="0 0 16 16" width="18" height="18" fill="none" aria-hidden="true">
-            <rect x="0.75" y="0.75" width="14.5" height="14.5" rx="2.5" stroke="var(--accent)" strokeWidth="1.5" />
-            <path d="M3.5 11l3-3.5 2.5 2 3.5-4.5" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="0.75" y="0.75" width="14.5" height="14.5" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M3.5 11l3-3.5 2.5 2 3.5-4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="shell__brand-name">QF Desk</span>
         </div>

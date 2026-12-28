@@ -4,6 +4,7 @@
 #include <qf/termstructure/yieldcurve.hpp>
 #include <qf/math/interpolation.hpp>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -217,4 +218,13 @@ TEST(FlatHazardRate, NegativeLambdaThrows) {
 TEST(FlatHazardRate, NegativeTimeThrows) {
     FlatHazardRate cr(0.02);
     EXPECT_THROW(cr.survivalProbability(-1.0), std::invalid_argument);
+}
+
+TEST(FlatHazardRate, NaNLambdaThrows) {
+    EXPECT_THROW(FlatHazardRate{std::nan("")}, std::invalid_argument);
+}
+
+TEST(FlatHazardRate, InfiniteLambdaThrows) {
+    const double inf = std::numeric_limits<double>::infinity();
+    EXPECT_THROW(FlatHazardRate{inf}, std::invalid_argument);
 }

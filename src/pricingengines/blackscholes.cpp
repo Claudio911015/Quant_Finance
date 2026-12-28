@@ -46,9 +46,9 @@ BSResult blackScholes(const instruments::OptionParams& p)
         res.vega  = 0.0;
         // Theta: decay of the forward intrinsic only for ITM options.
         if (isCall && fwd > 0.0)
-            res.theta = (-q * S * eqT + r * K * erT) / 365.0;
-        else if (!isCall && fwd < 0.0)
             res.theta = (q * S * eqT - r * K * erT) / 365.0;
+        else if (!isCall && fwd < 0.0)
+            res.theta = (r * K * erT - q * S * eqT) / 365.0;
         else
             res.theta = 0.0;
         // Rho: rate sensitivity of forward intrinsic (ITM options only, /100 for 1% convention).
@@ -124,6 +124,8 @@ BlackScholesEngine::BlackScholesEngine(instruments::OptionParams params, std::st
     : params_(std::move(params)), ticker_(std::move(ticker)) {}
 
 double BlackScholesEngine::price(const core::MarketEnvironment& env) const {
+    if (params_.exercise != instruments::ExerciseType::European)
+        throw std::invalid_argument("BlackScholesEngine: only European supported");
     auto p = detail::resolveEquityParams(params_, ticker_, env);
     return blackScholes(p).price;
 }

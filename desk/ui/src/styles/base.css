@@ -41,6 +41,9 @@ h3 {
 h1,
 h2 {
   font-family: var(--font-display);
+  color: var(--label);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 h1 {
@@ -58,6 +61,15 @@ h3 {
 .num {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+input[type='number'] {
+  font-family: var(--font-mono);
+}
+
+::selection {
+  background: var(--label);
+  color: #000;
 }
 
 button,

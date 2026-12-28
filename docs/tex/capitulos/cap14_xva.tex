@@ -228,7 +228,39 @@ covarianza constante
 con $g(i)$ el browniano que maneja a $Z_i$ y $\rho_{gg}=1$. La integral de los núcleos es analítica
 (\codigo{src/xva/exposure_engine.cpp}{kernelIntegral}); la matriz se arma en
 \codigo{src/xva/exposure_engine.cpp}{stepCovariance} y se factoriza una sola vez con una Cholesky que acepta
-pivotes cero (\codigo{src/xva/exposure_engine.cpp}{choleskySemidefinite}). Con ello la cuenta bancaria y el tipo de
+pivotes cero (\codigo{src/xva/exposure_engine.cpp}{choleskySemidefinite}).
+
+\emph{Reversión a la media pequeña.} Las formas cerradas de $M_c$ y de las integrales con el núcleo
+$k_v=(1-e^{-au})/a$ restan términos mucho mayores que el resultado, con error relativo $\sim\varepsilon/(at)^{2}$
+($\varepsilon$: precisión de máquina). Por eso, si $z=a_ct<5\times10^{-5}$,
+\codigo{src/xva/exposure_engine.cpp}{ouMoments} usa la serie de Taylor de \eqref{eq:cap14-momentos}
+\begin{equation}\label{eq:cap14-serie}
+  M_c(t)\simeq\sigma_c^{2}t^{3}\Bigl(\frac16-\frac z8+\frac{7z^{2}}{120}\Bigr)+\mu_c t^{2}\Bigl(\frac12-\frac z6+\frac{z^{2}}{24}\Bigr),
+\end{equation}
+y, si en \eqref{eq:cap14-covarianza} algún núcleo $k_v$ tiene $a\Delta<5\times10^{-5}$ y las reversiones de los dos
+núcleos cumplen $(a_i+a_j)\Delta<0.1$, \codigo{src/xva/exposure_engine.cpp}{kernelIntegral} integra por
+Gauss--Legendre de tres puntos (nodos $\Delta/2$ y $\Delta(1\pm\sqrt{3/5})/2$, pesos $5\Delta/18$, $8\Delta/18$,
+$5\Delta/18$). El umbral queda por debajo de $0.03/365$: con $a_c\geq0.03$ se evalúan las formas cerradas en todas las
+fechas $t>0$. La tabla~\ref{tab:cap14-reversion} da los límites $a\to0$ contra los que se comprueba, con
+$a_c=10^{-6}$, $t=\Delta=1/365$ y tolerancia relativa $10^{-6}$ (el oráculo es analítico), en
+\codigo{tests/test_ExposureEngine.cpp}{OuMomentsKeepPrecisionWithSmallMeanReversion} y
+\codigo{tests/test_ExposureEngine.cpp}{StepCovarianceKeepsPrecisionWithSmallMeanReversion}.
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Cantidad & Límite $a\to0$ \\
+    \midrule
+    $M_c(t)$ con $\mu_c=0$ & $\sigma_c^{2}t^{3}/6$ \\
+    $M_c(t)$ con $\sigma_c=0$ & $\mu_c t^{2}/2$ \\
+    $\int k_v k_v$ & $\Delta^{3}/3$ \\
+    $\int k_u k_v$, $\int k_v\cdot1$ & $\Delta^{2}/2$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Límites con reversión a la media nula.}\label{tab:cap14-reversion}
+\end{table}
+
+Con ello la cuenta bancaria y el tipo de
 cambio son
 \begin{equation}\label{eq:cap14-cuenta}
 \begin{aligned}
@@ -363,11 +395,49 @@ $\alpha n$ a $10^{-9}$) de los $V_p^+(t_i)$ ordenados de menor a mayor. Los perf
 el XVA y usan siempre la cuenta bancaria \cTIIE\ simulada, aun cuando el colateral de la contraparte sea \USD.
 Todo se calcula en \codigo{src/xva/exposure_engine.cpp}{ExposureEngine::simulate}.
 
+Las definiciones de exposición positiva y negativa, EPE, ENE y PFE son las de \citet[cap.~11]{gregory2020}.
+
+\emph{Neteo, colateral, malla y modelo.} Cada \codigo{include/qf/xva/exposure_engine.hpp}{NettingSetSpec} es un conjunto de
+compensación: $V_p(t_i)$ es el valor neto, en \MXN, de todos sus swaps y cross currency swaps en la trayectoria $p$, y
+$V^+$, $V^-$ se toman sobre ese neto, no operación por operación. Es la lectura de \citet[\S9.1, p.~216]{hull2021}, para quien
+con un acuerdo de neteo todas las operaciones vigentes entre las dos partes se consideran como un solo derivado en el
+incumplimiento. En la p.~217 escribe el CVA como suma de probabilidad de incumplimiento por valor presente de la pérdida
+esperada en el punto medio de cada intervalo (ec.~9.1). La sección~9.1 no define EPE, ENE ni PFE, pero
+\citet[\S24.7, pp.~573--574]{hull2021} da los conceptos equivalentes con otros nombres: la exposición $\max(V,0)$, con $V$ el
+valor total de las operaciones, promediada entre trayectorias (EPE); en forma análoga, la exposición de la contraparte al
+banco (ENE); y la \emph{peak exposure}, un percentil alto de las exposiciones simuladas (PFE empírica). La nomenclatura es la
+de \citet{gregory2020}. Frente a Hull, el código se aparta en lo siguiente. Hull evalúa la exposición en el punto medio de
+cada intervalo y el CVA del código usa la del extremo derecho (\emph{Discretización}, sección~\ref{sec:cap14-xva}). En el
+ejemplo de Hull (97.5\,\%, $10\,000$ trayectorias) la \emph{peak exposure} es la 250-ésima exposición más alta, mientras que
+la regla de rango de arriba toma la 251-ésima. Con acuerdo de colateral, Hull estima en cada trayectoria el colateral en
+poder de cada parte con un \emph{margin period of risk}, típicamente de 10 o 20 días \citep[\S24.7, p.~573; lo ilustra el
+Ejemplo~24.4]{hull2021}; el código no modela colateral en la exposición.
+
+El número de trayectorias del motor es \texttt{SimConfig::nPaths}, y las tasas las simula Hull-White de un factor por moneda
+con FX lognormal correlacionado (\texttt{ExposureModel}, sección~\ref{sec:cap14-paso}).
+\begin{diferencia}
+  Respecto de \citet[cap.~11]{gregory2020}:
+  \begin{itemize}
+    \item Gregory define la exposición negativa como $\min(V,0)$; aquí $V^-=\max(-V,0)$, así que ENE es no negativa.
+    \item El motor entrega EPE, ENE y PFE sin descontar (\texttt{epe}, \texttt{ene}, \texttt{pfe}) y, aparte,
+          $\mathrm{EPE}^*$ y $\mathrm{ENE}^*$ deflactadas trayectoria por trayectoria con la cuenta bancaria \MXN\
+          (\texttt{epeDisc}, \texttt{eneDisc}).
+    \item La PFE es el cuantil empírico de $V^+$ descrito arriba, sin ajuste de una distribución, y solo del lado
+          positivo.
+    \item La exposición no incluye colateral ni margen inicial.
+    \item Las fechas de medición son las de la malla que recibe el motor (\texttt{reportDays}): el desk le pasa
+          la de integración $\mathcal G$.
+  \end{itemize}
+\end{diferencia}
+
 \subsection{CVA, DVA y FVA}\label{sec:cap14-xva}
 
 Sean $S_c$ y $S_o$ las supervivencias de la contraparte y propia (ecuación~\eqref{eq:cap14-supervivencia}),
-$\mathrm{LGD}_c=1-R_c$, $\mathrm{LGD}_o=1-R_o$ y $\Delta S_{c,i}=S_c(t_{i-1})-S_c(t_i)$. Con las definiciones de
-\citet{gregory2015} y \citet{brigo2013} adaptadas a la malla de integración,
+$\mathrm{LGD}_c=1-R_c$, $\mathrm{LGD}_o=1-R_o$ y $\Delta S_{c,i}=S_c(t_{i-1})-S_c(t_i)$. El CVA es la suma discreta
+unilateral \citep[ec.~17.3]{gregory2020} \citep[ec.~3.13]{green2016}; el DVA, su análogo unilateral, es decir los
+términos de la ecuación bilateral \citep[ec.~17.8b]{gregory2020} \citep[ec.~3.47]{green2016} sin la supervivencia
+de la otra parte; y el FVA parte de la forma simétrica, con un mismo diferencial para costo y beneficio
+\citep[cap.~18, ecs.~18.3 y~18.4]{gregory2020}. Sobre la malla de integración,
 \begin{align}
   \mathrm{CVA}&=\mathrm{LGD}_c\sum_{i\ge1}\mathrm{EPE}^*(t_i)\,\Delta S_{c,i}, \label{eq:cap14-cva}\\
   \mathrm{DVA}&=\mathrm{LGD}_o\sum_{i\ge1}\mathrm{ENE}^*(t_i)\,\Delta S_{o,i}, \label{eq:cap14-dva}\\
@@ -399,14 +469,20 @@ $\mathcal G$ el CVA queda a menos de $0.5\%$ del que da la malla diaria con las 
 menos de $1\%$, en el portafolio sembrado y en el caso del ejemplo.
 
 \begin{diferencia}
-  El CVA y el DVA bilaterales de \citet{brigo2013} y \citet{gregory2015} multiplican cada término por la
-  supervivencia de la otra parte (el CVA, por $S_o(t_i)$, y el DVA, por $S_c(t_i)$), porque el desk sólo puede
-  perder si sobrevive hasta $t_i$. Las ecuaciones~\eqref{eq:cap14-cva}--\eqref{eq:cap14-dva} no llevan ese factor (son
-  las integrales unilaterales sumadas), de modo que cada término
-  queda multiplicado de más por $1/S_o(t_i)$ en el CVA y por $1/S_c(t_i)$ en el DVA; sólo el FVA lleva el producto
-  $S_cS_o$. Además, la literatura separa el costo y
-  el beneficio de fondeo con diferenciales distintos y discute su traslape con el DVA; aquí hay un solo
-  diferencial $s_f$ sobre la exposición esperada \emph{neta} descontada.
+  El CVA y el DVA bilaterales de \citet[ecs.~17.8a y~17.8b]{gregory2020} multiplican cada término por la
+  supervivencia de la otra parte al \emph{inicio} del intervalo (el CVA, por $S_o(t_{i-1})$, y el DVA, por
+  $S_c(t_{i-1})$): es el efecto del primer incumplimiento. Las
+  ecuaciones~\eqref{eq:cap14-cva}--\eqref{eq:cap14-dva} no llevan ese factor (son las sumas unilaterales, como la
+  de \citet[ec.~17.3]{gregory2020}), de modo que respecto de la forma bilateral cada término queda multiplicado de
+  más por $1/S_o(t_{i-1})$ en el CVA y por $1/S_c(t_{i-1})$ en el DVA. La ecuación~3.13 de \citet{green2016} toma
+  además la exposición al inicio de cada intervalo; aquí se toma al final. En los signos, \citet{gregory2020}
+  escribe CVA y FVA de costo como negativos; aquí un costo es positivo.
+
+  El FVA simétrico de \citet[ec.~18.3]{gregory2020} no lleva probabilidades de supervivencia; la
+  ecuación~\eqref{eq:cap14-fva} las incluye ($S_cS_o$, un FVA \emph{contingente}, que la obra menciona en el mismo
+  capítulo) y usa un diferencial constante $s_f$ en lugar del diferencial forward de cada intervalo. La obra trata
+  además el FVA asimétrico y el traslape del beneficio de fondeo con el DVA; aquí hay un solo diferencial sobre la
+  exposición esperada \emph{neta} descontada y el traslape no se corrige.
 \end{diferencia}
 
 \subsection{XVA incremental}\label{sec:cap14-incremental}
@@ -697,11 +773,17 @@ y \codigo{desk/api/tests/test_credit_curves.py}{test_put_negative_intensity_is_4
 de inicio futuro, con descuento MXN-USD, en \USD\ y en XCCY (diferencia con el \texttt{npv} del desk menor que
 $10^{-6}$ del nocional), y con volatilidad cero el valor a un día difiere del inicial en no más que el devengo de un día.
 
-\paragraph{Martingalas.} Es la prueba que valida las derivas. Para una operación con flujos, el estadístico
+\paragraph{Martingalas.} Es la prueba que valida las derivas. Para una operación con flujos se define el estadístico
 \begin{equation}\label{eq:cap14-martingala}
   Z_D(t)=\frac{V(t)}{D(t)}+\sum_{t_f\in(0,t]}\frac{\mathrm{CF}(t_f)}{D(t_f)}
+  +\mathbf 1_{\{t>0,\;0\le t_0\le t\}}\,\frac{\mathrm{CF}_0}{D(t_0)}
 \end{equation}
-(valor más flujos pagados, ambos deflactados) debe tener media $V(0)$ para el numerario $D$ adecuado: la cuenta
+donde $\mathrm{CF}(t_f)$ son solo los cupones y el intercambio final pagados en $t_f$, y $\mathrm{CF}_0$ es el
+intercambio inicial, fechado en $t_0$ (cero si la operación no lo tiene). El intercambio inicial nunca entra en la
+suma, así que no se cuenta dos veces. En $t=0$ el indicador vale cero y $Z_D(0)=V(0)$, porque un intercambio fechado
+hoy ($t_0=0$) está dentro de $V(0)$; para $t>0$ ese intercambio ya salió de $V(t)$ y cuenta como pagado. Si $t_0>0$,
+está en $V(t)$ mientras $t<t_0$ y cuenta como pagado desde $t=t_0$. El estadístico (valor más flujos pagados, ambos
+deflactados) debe tener media $V(0)$ para el numerario $D$ adecuado: la cuenta
 bancaria \cTIIE\ $\mathcal B(t)$ para un swap \MXN\ con colateral \MXN, y la cuenta de colateral $\mathcal B(t)/q(t)$ para el
 swap \USD\ y el XCCY, porque sus flujos se descuentan con $P_{\mathrm M}(\cdot)\,q(\cdot)/q(t)$ y $X_t\,q(t)\,\mathcal B_{\mathrm U}(t)/\mathcal B(t)$
 es martingala con la deriva de la ecuación~\eqref{eq:cap14-fx}. Las pruebas exigen que la media difiera de
@@ -709,6 +791,7 @@ $V(0)$ en menos de tres errores estándar a 1, 3 y 5 años, con semilla fija
 (\codigo{tests/test_ExposureEngine.cpp}{MartingaleMxnSwapTiieAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleUsdSwapCollateralAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleXccyCollateralAccount},
+\codigo{tests/test_ExposureEngine.cpp}{MartingaleXccyStartingTodayCollateralAccount},
 \codigo{tests/test_ExposureEngine.cpp}{MartingaleCsaSwapAndAgedSwapCollateralAccount}). El estadístico lo calcula
 \codigo{src/xva/exposure_engine.cpp}{ExposureEngine::deflatedValueStats} (con
 \codigo{src/xva/exposure_engine.cpp}{paidFlowsDeflated}), que no está expuesto en Python. Con los parámetros de
@@ -769,7 +852,8 @@ El calculador de CVA anterior y su simulación de exposición se retiraron de la
 fechas de pago, no descontaban la exposición a hoy y su simulación de la tasa corta tenía un sesgo medido. El
 motor nuevo es el único. Su CVA para un swap fresco a la par se contrasta con la forma cerrada en la
 tabla~\ref{tab:cap14-sesgo} (swap pagador de $10^{8}$ a 5 años con pagos cada 28 días,
-intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago;
+intensidad $2\%$, $\mathrm{LGD}=0.6$, $a=0.05$, $\sigma=0.01$, EPE sin descontar en las 65 fechas de pago (cada 28
+días hasta el día 1820), a la tasa par del swap;
 el motor es la media de 10 motores de 500 trayectorias con su error estándar entre lotes;
 el exacto es la integral unidimensional de la sección anterior sobre $x(t)\sim N(m,y)$, por trapecio).
 \begin{table}[ht]
@@ -845,8 +929,11 @@ media es de unos $1.3$~\pb). Lo documenta la Metodología («Motor anterior reti
 % -------------------------------------------------------------------------------------------------
 \section{Referencias}\label{sec:cap14-referencias}
 
-Las definiciones de CVA, DVA y FVA y su lectura como integrales de la exposición esperada contra la probabilidad de
-incumplimiento siguen a \citet{gregory2015} y \citet{brigo2013}; el modelo de tasa corta de un factor y su forma de Markov, a
+Las definiciones de EPE, ENE y PFE siguen a \citet[cap.~11]{gregory2020}; el neteo por conjunto, a \citet[\S9.1, p.~216]{hull2021}; los conceptos equivalentes de exposición y de \emph{peak exposure}, a
+\citet[\S24.7, pp.~573--574]{hull2021}; el CVA por intervalos, a \citet[\S9.1, p.~217]{hull2021}, con la desviación de que aquí
+se usa el extremo derecho de cada intervalo y no el punto medio; las de CVA y DVA y su lectura como
+integrales de la exposición esperada contra la probabilidad de incumplimiento, a \citet[ecs.~17.3 y~17.8]{gregory2020},
+\citet[ecs.~3.13 y~3.47]{green2016} y \citet{brigo2013}; el FVA simétrico, a \citet[cap.~18]{gregory2020}; el modelo de tasa corta de un factor y su forma de Markov, a
 \citet{hull1990}, \citet{ritchken1995} y \citet{andersen2010}, y la representación de Markov que se llama «de Cheyette», a \citet{cheyette2001}; el precio afín del cupón cero y la dinámica de un factor, a \citet{brigo2006}; la
 simulación exacta de procesos gaussianos y el error estándar de Monte Carlo, a \citet{glasserman2003}; y la valuación del CDS por
 periodos y su bootstrap con intensidad constante por tramos, a \citet{hull2000} y \citet{okane2008}.

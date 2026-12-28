@@ -2,6 +2,7 @@
 #include <qf/instruments/bond.hpp>
 #include <qf/instruments/swap.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
+#include <qf/core/market_environment.hpp>
 #include <cmath>
 
 using namespace qf::instruments;
@@ -206,13 +207,20 @@ TEST(Swap, InvalidParamsThrow) {
 
 TEST(Swap, LegAndSwapPV) {
     auto curve = swapCurve();
-    Leg payLeg("USD", "ACT/365", 1e6, 5.0, 0.04, 0.0, false);
-    Leg receiveLeg("USD", "ACT/365", 1e6, 5.0, 0.0, 0.0, true);
+    const double N = 1e6;
+    const double K = InterestRateSwap::parRate(5, 1, curve);
+    Leg payLeg("USD", "ACT/365", N, 5.0, K, 0.0, false);
+    Leg receiveLeg("USD", "ACT/365", N, 5.0, 0.0, 0.0, true);
     Swap swap(payLeg, receiveLeg, SwapLegType::FixedFloating);
 
-    double expected = payLeg.pv(curve) - receiveLeg.pv(curve);
-    EXPECT_NEAR(swap.npv(curve), expected, 1e-8);
-    EXPECT_NEAR(swap.pv(curve), expected, 1e-8);
+    // Pay fixed at the par rate, receive floating: NPV = 0.
+    EXPECT_NEAR(swap.npv(curve), 0.0, 1e-6 * N);
+    EXPECT_NEAR(swap.pv(curve), 0.0, 1e-6 * N);
+
+    // Through a base reference, a payer IRS gives the same number as its own npv.
+    InterestRateSwap irs(N, 0.04, 5.0, 1.0, SwapType::Payer);
+    qf::core::MarketEnvironment env(curve);
+    EXPECT_NEAR(static_cast<const Swap&>(irs).npv(env), irs.npv(env), 1e-8);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -304,6 +312,19 @@ TEST(ScheduledLeg, AmortizingFloating) {
     EXPECT_NEAR(pv, expected, 1.0); // within $1
 }
 
+TEST(ScheduledLeg, SpreadOnFixedLegThrows) {
+    std::vector<PeriodSpec> sched = {{1.0, 1.0, 1e6}, {2.0, 1.0, 1e6}};
+    EXPECT_THROW(ScheduledLeg(0.04, true, 0.01, sched), std::invalid_argument);
+    EXPECT_NO_THROW(ScheduledLeg(0.04, true, 0.0, sched));
+}
+
+TEST(ScheduledLeg, FixedRateOnFloatingLegThrows) {
+    std::vector<PeriodSpec> sched = {{1.0, 1.0, 1e6}, {2.0, 1.0, 1e6}};
+    EXPECT_THROW(ScheduledLeg(0.04, false, sched), std::invalid_argument);
+    EXPECT_THROW(ScheduledLeg(0.04, false, 0.01, sched), std::invalid_argument);
+    EXPECT_NO_THROW(ScheduledLeg(0.0, false, sched));
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // ScheduledSwap tests
 // ═══════════════════════════════════════════════════════════════════════════
@@ -346,4 +367,50 @@ TEST(ScheduledSwap, CashFlowsLength) {
     // Dates should be in ascending order
     for (std::size_t i = 1; i < cfs.size(); ++i)
         EXPECT_LT(cfs[i-1].first, cfs[i].first);
+}
+
+// ── Rejilla de pagos de la pata fija (periodo corto final) ──────────
+
+TEST(Swap, AnnuityIncludesShortFinalPeriod) {
+    auto curve = flatCurve(0.04);
+    double expected = curve.discountFactor(1.0) + curve.discountFactor(2.0)
+                    + 0.5 * curve.discountFactor(2.5);
+    EXPECT_NEAR(InterestRateSwap::annuity(2.5, 1.0, curve), expected, 1e-12);
+}
+
+TEST(Swap, ParRateShortMaturityNeverInfOrNaN) {
+    auto curve = flatCurve(0.04);
+    try {
+        double r = InterestRateSwap::parRate(0.25, 2.0, curve);
+        EXPECT_TRUE(std::isfinite(r));
+    } catch (const std::invalid_argument&) {
+        SUCCEED();
+    }
+}
+
+TEST(Swap, AnnuityKeepsCouponLostByTruncation) {
+    // 0.29*100 = 28.999999999999996 must still give 29 periods, last at t = 0.29.
+    auto curve = flatCurve(0.04);
+    double expected = 0.0;
+    for (int i = 1; i <= 29; ++i) expected += 0.01 * curve.discountFactor(i * 0.01);
+    EXPECT_NEAR(InterestRateSwap::annuity(0.29, 100.0, curve), expected, 1e-12);
+}
+
+TEST(Swap, FixedLegDoesNotPayAfterMaturity) {
+    auto curve = swapCurve();
+    Leg leg("USD", DayCountConvention::ACT_365, 1e6, 2.5, 0.04, 0.0, false, 1.0);
+    double expected = 1e6 * (0.04 * (curve.discountFactor(1.0) + curve.discountFactor(2.0)
+                                     + 0.5 * curve.discountFactor(2.5))
+                             + curve.discountFactor(2.5));
+    EXPECT_NEAR(leg.calculatePV(qf::core::MarketEnvironment(curve)), expected, 1e-6);
+}
+
+TEST(Swap, ParRateFractionalMaturityZeroNPV) {
+    auto curve = swapCurve();
+    double par = InterestRateSwap::parRate(2.5, 1.0, curve);
+    double expectedPar = (1.0 - curve.discountFactor(2.5))
+        / (curve.discountFactor(1.0) + curve.discountFactor(2.0) + 0.5 * curve.discountFactor(2.5));
+    EXPECT_NEAR(par, expectedPar, 1e-12);
+    InterestRateSwap swap(1e6, par, 2.5, 1.0, SwapType::Payer);
+    EXPECT_NEAR(swap.npv(curve), 0.0, 1e-8);
 }

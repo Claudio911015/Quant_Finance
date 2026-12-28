@@ -3,6 +3,7 @@
 #include <qf/pricingengines/heston.hpp>
 #include <qf/instruments/option.hpp>
 #include <cmath>
+#include <stdexcept>
 #include <vector>
 
 using namespace qf::models;
@@ -113,4 +114,35 @@ TEST(HestonCalibration, SingleQuoteRunsAndSizesErrors) {
     HestonCalibrator calib(spot, r, q);
     auto res = calib.calibrate(quotes, HestonParams{0.05, 1.2, 0.06, 0.5, -0.4});
     EXPECT_EQ(res.perQuoteErrors.size(), 1u);
+}
+
+TEST(HestonCalibration, ImpliedVolAllUninvertibleThrows) {
+    // Call K=100, T=1, spot 100, r=3%: intrinsic ≈ 2.96, so 0.01 has no implied vol.
+    const double spot = 100.0, r = 0.03, q = 0.0;
+    std::vector<OptionQuote> quotes{{100.0, 1.0, OptionType::Call, 0.01}};
+    HestonCalibrator calib(spot, r, q);
+    EXPECT_THROW(calib.calibrate(quotes, HestonParams{0.05, 1.2, 0.06, 0.5, -0.4},
+                                 CalibrationObjective::ImpliedVol),
+                 std::invalid_argument);
+}
+
+TEST(HestonCalibration, VegaWeightedIgnoresUninvertibleQuote) {
+    const double spot = 100.0, r = 0.03, q = 0.0;
+    HestonParams truth{0.04, 1.5, 0.05, 0.4, -0.6};
+    auto quotes = makeSyntheticQuotes(spot, r, q, truth);
+    // Append a quote below intrinsic: it has no implied vol and must not steer the fit.
+    quotes.push_back({100.0, 1.0, OptionType::Call, 0.01});
+
+    HestonParams guess{0.06, 1.0, 0.06, 0.5, -0.3};
+    HestonCalibrator calib(spot, r, q);
+    auto res = calib.calibrate(quotes, guess, CalibrationObjective::Price,
+                               /*vegaWeighted=*/true, 1e-10, 5000);
+
+    // Same tolerances as SyntheticRoundTripRecoversParams.
+    EXPECT_NEAR(res.params.v0,    truth.v0,    5e-3);
+    EXPECT_NEAR(res.params.theta, truth.theta, 5e-3);
+    EXPECT_NEAR(res.params.rho,   truth.rho,   0.1);
+    EXPECT_NEAR(res.params.sigma, truth.sigma, 0.15);
+    EXPECT_EQ(res.perQuoteErrors.size(), quotes.size());
+    EXPECT_TRUE(std::isnan(res.perQuoteErrors.back()));
 }

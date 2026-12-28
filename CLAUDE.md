@@ -11,7 +11,7 @@ cmake -S . -B build
 # Build everything
 cmake --build build --target all 2>&1
 
-# Run C++ tests (GoogleTest) — 500 tests, must all pass before commit
+# Run C++ tests (GoogleTest) — 551 tests, must all pass before commit
 cd build && ctest --output-on-failure 2>&1
 
 # Single test file
@@ -77,7 +77,7 @@ Workstation local de valuación y riesgo sobre `qfpy` (rama `feat/qf-desk`): bac
 Las cuatro suites (todas verdes antes de commit; `desk/api` y vitest crecen con cada corte, la cuenta vigente la da su propia salida):
 
 ```bash
-cmake --build build -j4 && (cd build && ctest --output-on-failure)   # C++ (500; 491 con -DQF_WITH_XAD=OFF)
+cmake --build build -j4 && (cd build && ctest --output-on-failure)   # C++ (551; 9 menos con -DQF_WITH_XAD=OFF)
 cmake --build build --target pytests                                  # bindings qfpy (unittest)
 /home/claudio/anaconda3/bin/python -m pytest desk/api/tests -q        # backend
 cd desk/ui && npm test && npm run build                               # UI (vitest + tsc -b && vite build)

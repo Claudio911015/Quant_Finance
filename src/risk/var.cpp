@@ -1,5 +1,6 @@
 #include <qf/risk/var.hpp>
 #include <qf/math/statistics.hpp>
+#include "check_correlations.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -110,6 +111,10 @@ VaRResult portfolioVaR(const std::vector<PortfolioPosition>& positions,
             throw std::invalid_argument("portfolioVaR: correlation matrix is not square");
     if (confidence <= 0.0 || confidence >= 1.0)
         throw std::invalid_argument("portfolioVaR: confidence must be in (0, 1)");
+    for (const auto& p : positions)
+        if (!(p.stddev >= 0.0))
+            throw std::invalid_argument("portfolioVaR: stddev must be non-negative");
+    detail::checkCorrelations(correlations, "portfolioVaR");
 
     // Portfolio mean return (sum of value-weighted means)
     double portfolioValue = 0.0;
@@ -124,13 +129,18 @@ VaRResult portfolioVaR(const std::vector<PortfolioPosition>& positions,
     // Portfolio variance: sigma_p^2 = sum_i sum_j w_i * w_j * corr_ij * sigma_i * sigma_j
     // where w_i = positions[i].value (not normalized — we keep dollar terms)
     double variance = 0.0;
-    for (std::size_t i = 0; i < n; ++i)
+    double gross    = 0.0;  // sum of |value * stddev|, the scale of the rounding error
+    for (std::size_t i = 0; i < n; ++i) {
+        gross += std::fabs(positions[i].value * positions[i].stddev);
         for (std::size_t j = 0; j < n; ++j)
             variance += positions[i].value * positions[j].value
                       * correlations[i][j]
                       * positions[i].stddev * positions[j].stddev;
+    }
+    if (variance < -1e-12 * gross * gross)
+        throw std::invalid_argument("portfolioVaR: correlations give a negative variance");
 
-    // Clamp near-zero or negative variance (e.g. perfectly hedged portfolio)
+    // Rounding can leave a tiny negative value for perfectly hedged portfolios.
     if (variance < 0.0) variance = 0.0;
     const double sigma = std::sqrt(variance);
 
