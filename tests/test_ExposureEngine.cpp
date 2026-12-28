@@ -1083,16 +1083,16 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
     // Two choices that the plan text did not fix, both needed for the comparison to be about the model:
     //  * Each engine prices the swap at ITS par rate. OisSwap accrues ACT/360; InterestRateSwap accrues 28/365
     //    (the fixed leg ends with a short stub at 5.0). With the OisSwap rate in
-    //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 14 %
-    //    (flat curve) and 17 % (sloped curve): a different swap, not a different model.
+    //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 11 %
+    //    (flat curve) and 14 % (sloped curve) of the CVACalculator one: a different swap, not a different model.
     //  * Flat 7 % curve. On a sloped curve CVACalculator drifts: its theta(t) takes a finite-difference
     //    derivative of the forward curve (piecewise linear zero rates), and its mean short rate ends up
     //    4.6 bp above the Hull-White mean at 2.2 years and 11 bp at 4.4 years (20000 paths), which
     //    inflates payer exposure. The new engine is exact there (next test), so on the sloped test
-    //    curve the two differ by 6.5 % (engine 59 807 +- 645, CVACalculator 63 952, exact 59 595): R2(d)
-    //    as worded is not met on it, and the cause is the old engine.
-    // On the flat curve CVACalculator is still 3.5 % above the exact CVA (Euler steps overstate its
-    // variance by ~1-2 %), so the margin against the 5 % criterion is thin by nature of the old engine.
+    //    curve the two differ by 4.3 % (engine 59 807 +- 645, CVACalculator 62 468, exact 59 595): inside
+    //    the 5 % of R2(d) but close to it, and the cause is the old engine.
+    // On the flat curve CVACalculator is 1.1 % above the exact CVA of the engine's swap and differs from
+    // the engine by 0.7 %, well inside the 5 % criterion.
     const YieldCurve flat = flatTiieCurve(0.07);
     const double engineRate = oisParRate(flat, freshPayDays());
     const double legacyRate = qf::instruments::InterestRateSwap::parRate(5.0, 365.0 / 28.0, flat);
@@ -1108,7 +1108,7 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
 
 TEST(ExposureEngine, CvaMatchesTheClosedFormOnFlatAndSlopedCurves) {
     // The exact CVA of the same swap, no Monte Carlo: the oracle that says which engine is right when the
-    // two disagree. It also covers the sloped test curve that the CVACalculator comparison cannot use.
+    // two disagree. It also covers the sloped test curve, which the CVACalculator comparison leaves out.
     for (const YieldCurve& curve : {flatTiieCurve(0.07), tiieCurve()}) {
         const double rate = oisParRate(curve, freshPayDays());
         const BatchedCva engine = engineCvaInBatches(curve, rate);

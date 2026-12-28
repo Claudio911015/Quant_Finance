@@ -868,8 +868,8 @@ el motor nuevo es la media de 10 motores de 500 trayectorias con su error están
 \toprule
 Curva TIIE-F & Exacto & Motor nuevo (e.e.) & Sesgo nuevo & \texttt{CVACalculator} & Sesgo anterior \\
 \midrule
-Plana $7\%$ & \verif{cap14-legacy-plana-exacto}{55867.05} & \verif{cap14-legacy-plana-motor}{56091} ($\pm$\verif{cap14-legacy-plana-motor-ee}{626}) & \verif{cap14-legacy-plana-sesgo-motor}{0.40}\,\% & \verif{cap14-legacy-plana-viejo}{57840} & \verif{cap14-legacy-plana-sesgo}{3.53}\,\% \\
-Con pendiente & \verif{cap14-legacy-pend-exacto}{59594.96} & \verif{cap14-legacy-pend-motor}{59807} ($\pm$\verif{cap14-legacy-pend-motor-ee}{645}) & \verif{cap14-legacy-pend-sesgo-motor}{0.36}\,\% & \verif{cap14-legacy-pend-viejo}{63952} & \verif{cap14-legacy-pend-sesgo}{7.31}\,\% \\
+Plana $7\%$ & \verif{cap14-legacy-plana-exacto}{55867.05} & \verif{cap14-legacy-plana-motor}{56091} ($\pm$\verif{cap14-legacy-plana-motor-ee}{626}) & \verif{cap14-legacy-plana-sesgo-motor}{0.40}\,\% & \verif{cap14-legacy-plana-viejo}{56487} & \verif{cap14-legacy-plana-sesgo}{1.11}\,\% \\
+Con pendiente & \verif{cap14-legacy-pend-exacto}{59594.96} & \verif{cap14-legacy-pend-motor}{59807} ($\pm$\verif{cap14-legacy-pend-motor-ee}{645}) & \verif{cap14-legacy-pend-sesgo-motor}{0.36}\,\% & \verif{cap14-legacy-pend-viejo}{62468} & \verif{cap14-legacy-pend-sesgo}{4.82}\,\% \\
 \bottomrule
 \end{tabular}
 \caption{CVA (\MXN) del swap fresco: forma cerrada, motor nuevo y \texttt{CVACalculator}. Tolerancias: $5\times10^{-3}$ en el
@@ -883,8 +883,10 @@ exceso de $\verif{cap14-legacy-tasa-sesgo-pb}{11.49}$~\pb\ (tolerancia $5\times1
 media es de unos $1.3$~\pb). Lo documenta la Metodología («Motor anterior retirado»). Ojo con el alcance de la última columna: compara el CVA de dos
 swaps distintos, cada uno a su tasa par (el del calculador anterior devenga 28/365), con el CVA exacto del swap del motor nuevo; es una medida aproximada, y la evidencia limpia del sesgo del
 calculador anterior es la de la tasa corta media. El comparador de la prueba de
-humo (\codigo{tests/test_ExposureEngine.cpp}{CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve}) sólo se cumple en
-curva plana, y con margen delgado precisamente por este sesgo. \texttt{CVACalculator} no se corrigió (el desk dejó de usarlo).
+humo (\codigo{tests/test_ExposureEngine.cpp}{CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve}) usa solo la
+curva plana: ahí los dos motores difieren en $0.7\%$ del CVA de \texttt{CVACalculator}, frente a una tolerancia del $5\%$
+(el mayor entre ese $5\%$ y tres errores estándar). Con pendiente la diferencia es $4.3\%$: también queda dentro, pero con
+poco margen, por este sesgo. \texttt{CVACalculator} no se corrigió (el desk dejó de usarlo).
 \end{sloppypar}
 
 % -------------------------------------------------------------------------------------------------

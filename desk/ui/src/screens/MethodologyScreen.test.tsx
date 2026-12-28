@@ -397,7 +397,7 @@ describe('MethodologyScreen', () => {
     it('declara que el CVACalculator anterior quedó fuera de uso por un sesgo medido', () => {
       renderScreen();
       expect(xvaRow('Motor anterior retirado')).toContain('CVACalculator');
-      expect(xvaRow('Motor anterior retirado')).toContain('+7 %');
+      expect(xvaRow('Motor anterior retirado')).toContain('+4.8 %');
       expect(xvaRow('Motor anterior retirado')).toContain('curva con pendiente');
     });
 
