@@ -18,6 +18,7 @@ def app(tmp_path):
     app.config["MDF_DB"] = str(tmp_path / "no-existe" / "sofr.db")
     app.config["MDF_FETCH"] = str(tmp_path / "no-existe" / "fetch_sofr")
     app.config["FRED_DEXMXUS_URL"] = (tmp_path / "no-existe" / "fred.csv").as_uri()
+    app.config["QS_QUOTES"] = str(tmp_path / "no-existe" / "cotizaciones.json")
     return app
 
 

@@ -1,5 +1,6 @@
 #include <qf/risk/delta_normal_var.hpp>
 #include <qf/math/statistics.hpp>
+#include "check_correlations.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -29,12 +30,18 @@ double deltaNormalVaR(const std::vector<double>& exposures,
     for (double v : dailyVols)
         if (!(v >= 0.0))
             throw std::invalid_argument("deltaNormalVaR: dailyVols must be non-negative");
+    detail::checkCorrelations(correlations, "deltaNormalVaR");
 
     double variance = 0.0;
-    for (std::size_t i = 0; i < n; ++i)
+    double gross    = 0.0;  // sum of |exposure * vol|, the scale of the rounding error
+    for (std::size_t i = 0; i < n; ++i) {
+        gross += std::fabs(exposures[i] * dailyVols[i]);
         for (std::size_t j = 0; j < n; ++j)
             variance += exposures[i] * exposures[j] * dailyVols[i] * dailyVols[j]
                         * correlations[i][j];
+    }
+    if (variance < -1e-12 * gross * gross)
+        throw std::invalid_argument("deltaNormalVaR: correlations give a negative variance");
 
     // Rounding can leave a tiny negative value for perfectly offsetting exposures.
     const double sigma = std::sqrt(std::max(variance, 0.0));

@@ -1,24 +1,29 @@
 :root {
   color-scheme: dark;
 
-  --bg: #1a1815;
-  --bg-elev: #221f1b;
-  --border: #332f29;
-  --text: #e9e3d8;
-  --text-dim: #a59e90;
-  --accent: #4c9aff;
-  --pos: #3fb68b;
-  --neg: #e5534b;
-  --warn: #d9a441;
+  /* Estética de terminal de mercado: negro puro, ámbar para títulos y navegación, azul para lo
+     interactivo y la primera serie de las gráficas, cifras en blanco. */
+  --bg: #000000;
+  --bg-elev: #0c0c0c;
+  --border: #262626;
+  --text: #ececec;
+  --text-dim: #8f8f8f;
+  --accent: #3d9df5;
+  --pos: #26d07c;
+  --neg: #ff4f4f;
+  --warn: #f2d03b;
+  /* Etiquetas de campo y encabezados de sección. */
+  --label: #ffa028;
 
   /* Superficies y estados derivados (U3): todas las pantallas deben reutilizarlos. */
-  --bg-hover: #2a2722;
-  --border-strong: #4a453c;
-  --accent-soft: rgba(76, 154, 255, 0.14);
-  --warn-soft: rgba(217, 164, 65, 0.14);
-  --overlay: rgba(12, 10, 8, 0.68);
-  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
-  --radius: 4px;
+  --bg-hover: #1a1a1a;
+  --border-strong: #3d3d3d;
+  --accent-soft: rgba(61, 157, 245, 0.16);
+  --label-soft: rgba(255, 160, 40, 0.14);
+  --warn-soft: rgba(242, 208, 59, 0.12);
+  --overlay: rgba(0, 0, 0, 0.75);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.7);
+  --radius: 0px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -27,16 +32,18 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  /* Familia Source (Adobe): sans humanista para la interfaz y las cifras, serif para títulos. */
-  --font-sans: 'Source Sans 3', 'Source Sans Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Source Serif 4', 'Source Serif Pro', Georgia, 'Times New Roman', serif;
+  /* IBM Plex: condensada para la interfaz y las cifras (cabe más por columna), monoespaciada para
+     la marca y los campos numéricos. */
+  --font-sans: 'IBM Plex Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: 'IBM Plex Mono', 'DejaVu Sans Mono', ui-monospace, monospace;
 
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 14px;
-  --fs-lg: 16px;
-  --fs-xl: 22px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 17px;
 
-  --sidebar-w: 208px;
-  --topbar-h: 44px;
+  --sidebar-w: 196px;
+  --topbar-h: 38px;
 }

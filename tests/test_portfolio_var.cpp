@@ -65,3 +65,22 @@ TEST(PortfolioVaR, MismatchedCorrelationMatrixThrows) {
     // 1 position but 2x2 corr matrix
     EXPECT_THROW(portfolioVaR({p}, {{1.0, 0.0}, {0.0, 1.0}}, 0.99), std::invalid_argument);
 }
+
+TEST(PortfolioVaR, InvalidCorrelationsThrow) {
+    const PortfolioPosition p{1e6, 0.0, 0.01};
+    EXPECT_THROW(portfolioVaR({p}, {{4.0}}, 0.99), std::invalid_argument);
+    EXPECT_THROW(portfolioVaR({p, p}, {{1.0, -2.0}, {-2.0, 1.0}}, 0.99), std::invalid_argument);
+    EXPECT_THROW(portfolioVaR({p, p}, {{1.0, 0.3}, {0.2, 1.0}}, 0.99), std::invalid_argument);
+}
+
+TEST(PortfolioVaR, NegativeStddevThrows) {
+    EXPECT_THROW(portfolioVaR({{1e6, 0.0, -0.01}}, {{1.0}}, 0.99), std::invalid_argument);
+}
+
+TEST(PortfolioVaR, NegativeVarianceThrows) {
+    // Symmetric with |rho| <= 1 but not positive semidefinite.
+    const PortfolioPosition p{1e6, 0.0, 0.01};
+    EXPECT_THROW(portfolioVaR({p, p, p},
+                              {{1.0, -0.9, -0.9}, {-0.9, 1.0, -0.9}, {-0.9, -0.9, 1.0}}, 0.99),
+                 std::invalid_argument);
+}

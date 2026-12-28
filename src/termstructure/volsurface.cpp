@@ -46,8 +46,8 @@ void VolSurface::validate() const
         if (row.size() != strikes_.size())
             throw std::invalid_argument("VolSurface: each vols row must match strikes");
         for (double v : row)
-            if (v <= 0.0)
-                throw std::invalid_argument("VolSurface: all vols must be positive");
+            if (!std::isfinite(v) || v <= 0.0)
+                throw std::invalid_argument("VolSurface: all vols must be finite and positive");
     }
 
     // Calendar-arbitrage guard: total variance σ²·T must be non-decreasing in T at each
@@ -83,7 +83,16 @@ double VolSurface::vol(double strike, double maturity) const
     std::vector<double> totalVar(maturities_.size());
     for (std::size_t i = 0; i < maturities_.size(); ++i) {
         const double sigma = smiles_[i](strike);
+        // A natural cubic spline can go non-positive between pillars; squaring would hide it.
+        if (!std::isfinite(sigma) || sigma <= 0.0)
+            throw std::invalid_argument(
+                "VolSurface::vol: interpolated smile vol is not positive at this strike");
         totalVar[i] = sigma * sigma * maturities_[i];
+        // validate() only sees the strike pillars: repeat the calendar guard at this strike.
+        if (i > 0 && totalVar[i] < totalVar[i - 1] - 1e-12)
+            throw std::invalid_argument(
+                "VolSurface::vol: total variance decreases in maturity "
+                "(calendar-arbitrage guard) at this strike");
     }
 
     // 2. Term structure: interpolate total variance linearly in maturity, but with
@@ -174,6 +183,11 @@ VolSurface VolSurface::fromQuotes(double spot, double r, double q,
         if (filled[i][j])
             throw std::invalid_argument(
                 "VolSurface::fromQuotes: duplicate quote for a (strike, maturity) cell");
+        // brent() silently returns its upper bound (5.0 = 500 % vol) for a NaN price, and
+        // a zero price converges to ~1e-6: reject both before inverting.
+        if (!std::isfinite(qt.marketPrice) || qt.marketPrice <= 0.0)
+            throw std::invalid_argument(
+                "VolSurface::fromQuotes: market price must be finite and positive");
 
         instruments::OptionParams p;
         p.spot          = spot;

@@ -101,7 +101,7 @@ const GRID_THEME = themeQuartz.withParams({
   backgroundColor: 'var(--bg)',
   foregroundColor: 'var(--text)',
   headerBackgroundColor: 'var(--bg-elev)',
-  headerTextColor: 'var(--text-dim)',
+  headerTextColor: 'var(--label)',
   borderColor: 'var(--border)',
   rowHoverColor: 'var(--bg-hover)',
   accentColor: 'var(--accent)',
@@ -110,7 +110,7 @@ const GRID_THEME = themeQuartz.withParams({
   headerFontSize: 11,
   rowHeight: 26,
   headerHeight: 28,
-  wrapperBorderRadius: 4,
+  wrapperBorderRadius: 0,
 });
 
 // --- corte 3 --- la tabla del cross currency swap tiene seis columnas en ~560 px: menos relleno por celda

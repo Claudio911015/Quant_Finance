@@ -64,6 +64,13 @@ double finiteDifferenceBSPrice(const instruments::OptionParams& params,
     const double dS = Smax / nS;
     const double dt = T / nT;
 
+    if (method == FDMethod::Explicit) {
+        // Estabilidad: el coeficiente b = 1 - dt*(sigma^2*i^2 + r) debe ser >= 0 para i <= nS-1
+        const double iMax = static_cast<double>(nS - 1);
+        if (dt * (sigma * sigma * iMax * iMax + r) > 1.0)
+            throw std::invalid_argument("finiteDifferenceBSPrice: explicit scheme unstable, increase nT");
+    }
+
     std::vector<double> v_old(nS + 1), v_new(nS + 1);
 
     // Terminal condition (payoff at maturity)

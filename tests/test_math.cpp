@@ -4,6 +4,7 @@
 #include <qf/math/integration.hpp>
 #include <qf/math/optimization.hpp>
 #include <cmath>
+#include <limits>
 #include <vector>
 
 using namespace qf::math;
@@ -76,6 +77,15 @@ TEST(Interpolation, LogLinearExactAtKnots) {
     EXPECT_NEAR(interp(1.0), y[0], 1e-10);
     EXPECT_NEAR(interp(2.0), y[1], 1e-10);
     EXPECT_NEAR(interp(3.0), y[2], 1e-10);
+}
+
+TEST(Interpolation, LogLinearRejectsNonPositiveY) {
+    EXPECT_THROW(Interpolator({1, 2}, {1, -1}, InterpolationMethod::LogLinear), std::invalid_argument);
+    EXPECT_THROW(Interpolator({1, 2}, {1, 0}, InterpolationMethod::LogLinear), std::invalid_argument);
+}
+
+TEST(Interpolation, NaNQueryThrows) {
+    EXPECT_THROW(Interpolator({0, 1}, {0, 1})(std::nan("")), std::invalid_argument);
 }
 
 TEST(Interpolation, InvalidInputThrows) {
@@ -212,4 +222,19 @@ TEST(NelderMead, StarvedIterationsDoNotConverge) {
 TEST(NelderMead, EmptyStartThrows) {
     auto f = [](const std::vector<double>& v) { return v.empty() ? 0.0 : v[0]; };
     EXPECT_THROW(nelderMead(f, {}, 1e-8, 100), std::invalid_argument);
+}
+
+TEST(NelderMead, NaNObjectiveVertexIsNotReportedAsBest) {
+    // f is NaN exactly at v[0] == 0, the starting vertex. A non-evaluable point
+    // must rank as the worst, so the optimizer should still reach the minimum
+    // at x = 1 instead of returning the NaN vertex with fmin = NaN.
+    auto f = [](const std::vector<double>& v) {
+        return (v[0] == 0.0) ? std::numeric_limits<double>::quiet_NaN()
+                             : (v[0] - 1.0) * (v[0] - 1.0);
+    };
+    auto res = nelderMead(f, {0.0}, 1e-10, 500);
+    EXPECT_TRUE(std::isfinite(res.fmin));
+    EXPECT_LT(res.fmin, 0.01);
+    // Tolerance on x is that of the current stopping criterion, not a promise of the optimizer.
+    EXPECT_NEAR(res.x[0], 1.0, 0.1);
 }

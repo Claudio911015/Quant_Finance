@@ -364,3 +364,28 @@ TEST(PricingEngines, BumpAndReprice) {
     // The difference is dominated by gamma*(104.5-100) ≈ 0.019*4.5 ≈ 0.085.
     EXPECT_NEAR(numericalDelta, analyticalDelta, 0.08);
 }
+
+// ── Engines without early exercise reject American options ───────────────────
+
+static OptionParams americanPut() {
+    return {100.0, 110.0, 0.05, 0.0, 0.20, 1.0,
+            OptionType::Put, ExerciseType::American};
+}
+
+TEST(BlackScholesEngine, AmericanExerciseThrows) {
+    auto engine = BlackScholesEngine(americanPut());
+    EXPECT_THROW(engine.price(emptyEnv()), std::invalid_argument);
+}
+
+TEST(HestonEngine, AmericanExerciseThrows) {
+    auto engine = HestonEngine(americanPut(), HestonParams{0.04, 2.0, 0.04, 0.3, -0.7});
+    EXPECT_THROW(engine.price(emptyEnv()), std::invalid_argument);
+}
+
+TEST(MonteCarloEngine, ModelDrivenAmericanExerciseThrows) {
+    auto params = americanPut();
+    auto model = std::make_shared<qf::models::BlackScholesModel>(
+        params.riskFreeRate, params.dividendYield, params.volatility);
+    auto engine = MonteCarloEngine(model, params, 1000, 1, 42);
+    EXPECT_THROW(engine.price(emptyEnv()), std::invalid_argument);
+}
