@@ -55,6 +55,8 @@ MonteCarloEngine::MonteCarloEngine(instruments::OptionParams params, std::string
 
 double MonteCarloEngine::price(const core::MarketEnvironment& env) const {
     if (model_) {
+        if (params_.exercise != instruments::ExerciseType::European)
+            throw std::invalid_argument("MonteCarloEngine: only European supported");
         // Model-driven: resolve params then simulate via model.
         // Seeds are derived from a single parent RNG so consecutive seeds don't
         // carry MT19937's known short-range correlations.
