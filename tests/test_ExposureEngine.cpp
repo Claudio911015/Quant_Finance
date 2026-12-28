@@ -1108,7 +1108,7 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
 
 TEST(ExposureEngine, CvaMatchesTheClosedFormOnFlatAndSlopedCurves) {
     // The exact CVA of the same swap, no Monte Carlo: the oracle that says which engine is right when the
-    // two disagree. It also covers the sloped test curve that the CVACalculator comparison cannot use.
+    // two disagree. It also covers the sloped test curve, which the CVACalculator comparison leaves out.
     for (const YieldCurve& curve : {flatTiieCurve(0.07), tiieCurve()}) {
         const double rate = oisParRate(curve, freshPayDays());
         const BatchedCva engine = engineCvaInBatches(curve, rate);

@@ -468,7 +468,7 @@ const XVA_SECTIONS: Section[] = [
       },
       {
         label: 'Motor anterior retirado',
-        text: 'El CVACalculator anterior (swaps frescos de pagos regulares en una sola moneda, con la deriva del Hull-White sacada de una derivada numérica del forward) quedó fuera de uso en el desk por un sesgo medido: con una curva con pendiente su CVA queda +7 % sobre el valor exacto (+3.5 % con curva plana), porque la tasa corta media simulada sube por encima de la del modelo. Sigue en la biblioteca C++, sin cambios, y ya no alimenta ninguna cifra del desk.',
+        text: 'El CVACalculator anterior (swaps frescos de pagos regulares en una sola moneda, con la deriva del Hull-White sacada de una derivada numérica del forward) quedó fuera de uso en el desk por un sesgo medido: con una curva con pendiente su CVA queda +4.8 % sobre el valor exacto (+1.1 % con curva plana), porque la tasa corta media simulada sube por encima de la del modelo. Sigue en la biblioteca C++, sin cambios, y ya no alimenta ninguna cifra del desk.',
       },
       {
         label: 'Curvas de crédito',
