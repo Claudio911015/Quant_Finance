@@ -5,11 +5,9 @@
 #include <qf/xva/piecewise_hazard_curve.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
 #include <qf/xva/exposure_engine.hpp>
-#include <qf/instruments/swap.hpp>
 
 namespace py = pybind11;
 using namespace qf::xva;
-using namespace qf::instruments;
 
 // ── Trampoline so Python subclasses can override survivalProbability ──────
 class PyICreditCurve : public ICreditCurve {
@@ -232,17 +230,4 @@ PYBIND11_MODULE(qfxva, m) {
           py::call_guard<py::gil_scoped_release>(),
           "CVA, DVA and FVA of a netting set from its discounted exposure, with the Monte Carlo standard "
           "errors of CVA and DVA. total = cva - dva + fva. ValueError on invalid LGD, spread or profile.");
-
-    // ── SwapType enum ─────────────────────────────────────────────
-    // qfpy registers the same C++ enum; registering it twice makes `import qfxva` fail with
-    // "type SwapType is already registered". When qfpy was imported first, reuse its Python
-    // type so both modules coexist in one process (import qfpy BEFORE qfxva).
-    if (auto* known = py::detail::get_type_info(std::type_index(typeid(SwapType)))) {
-        m.attr("SwapType") =
-            py::reinterpret_borrow<py::object>(reinterpret_cast<PyObject*>(known->type));
-    } else {
-        py::enum_<SwapType>(m, "SwapType")
-            .value("Payer",    SwapType::Payer)
-            .value("Receiver", SwapType::Receiver);
-    }
 }
