@@ -32,13 +32,13 @@ const gridTheme = themeQuartz.withPart(colorSchemeDark).withParams({
   foregroundColor: 'var(--text)',
   borderColor: 'var(--border)',
   headerBackgroundColor: 'var(--bg)',
-  headerTextColor: 'var(--text-dim)',
+  headerTextColor: 'var(--label)',
   accentColor: 'var(--accent)',
   fontFamily: 'var(--font-sans)',
   fontSize: 12,
   rowHeight: 28,
   headerHeight: 28,
-  wrapperBorderRadius: 4,
+  wrapperBorderRadius: 0,
 });
 
 // Las cotizaciones viajan en decimal y se editan en %; el redondeo evita 6.750000000000001.
@@ -474,9 +474,10 @@ export function MarketScreen() {
     try {
       const r = await refreshMarket();
       let text = `Datos al ${r.treasury_latest} · SOFR ${r.sofr_latest} · FRED ${r.fred_latest}`;
+      if (r.swaps_latest) text += ` · Swaps ${r.swaps_latest}`;
       if (!hadLive) {
         setSnapshotId(LIVE_ID);
-        text += ' · Se cambió a Mercado vivo (SOFR aproximada)';
+        text += ` · Se cambió a ${r.snapshot.label}`;
       }
       setRefreshStatus({ ok: true, text });
       await reload();

@@ -719,6 +719,35 @@ TEST(ExposureEngineInternals, StepCovarianceMatchesNumericalQuadrature) {
     }
 }
 
+// With a tiny mean reversion the closed forms cancel: the oracle is the a -> 0 limit (distance to it ~ a t).
+TEST(ExposureEngineInternals, OuMomentsKeepPrecisionWithSmallMeanReversion) {
+    const double a = 1e-6, sigma = 0.01, mu = -0.0021, t = 1.0 / 365.0;
+    const double mInt = sigma * sigma * t * t * t / 6.0;
+    EXPECT_NEAR(qf::xva::detail::ouMoments(a, sigma, 0.0, t).mInt, mInt, 1e-6 * mInt);
+    const double drift = mu * t * t / 2.0;   // the drift term alone (sigma = 0)
+    EXPECT_NEAR(qf::xva::detail::ouMoments(a, 0.0, mu, t).mInt, drift, 1e-6 * std::abs(drift));
+}
+
+TEST(ExposureEngineInternals, StepCovarianceKeepsPrecisionWithSmallMeanReversion) {
+    const ExposureModel model{1e-6, 0.01, 1e-6, 0.008, 0.12, 0.35, 0.30, -0.10};
+    const double dt = 1.0 / 365.0;
+    const std::array<double, 5> vol = {model.sigmaMxn, model.sigmaMxn, model.sigmaUsd, model.sigmaUsd, model.fxVol};
+    const std::array<int, 5> factor = {0, 0, 1, 1, 2};
+    const double rho[3][3] = {{1.0, model.rhoMxnUsd, model.rhoMxnFx},
+                              {model.rhoMxnUsd, 1.0, model.rhoUsdFx},
+                              {model.rhoMxnFx, model.rhoUsdFx, 1.0}};
+    // a -> 0: the kernels are 1, tau, 1, tau, 1, so int_0^dt k_i k_j = dt^(n+1) / (n+1), n = p_i + p_j.
+    const std::array<int, 5> p = {0, 1, 0, 1, 0};
+    const auto cov = qf::xva::detail::stepCovariance(model, dt);
+    for (std::size_t i = 0; i < 5; ++i) {
+        for (std::size_t j = 0; j < 5; ++j) {
+            const int n = p[i] + p[j];
+            const double expected = rho[factor[i]][factor[j]] * vol[i] * vol[j] * std::pow(dt, n + 1) / (n + 1);
+            EXPECT_NEAR(cov[i][j], expected, 1e-6 * std::abs(expected)) << "(" << i << "," << j << ")";
+        }
+    }
+}
+
 // ---- computeXva -------------------------------------------------------------------------------
 
 namespace {
@@ -1054,7 +1083,7 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
     //
     // Two choices that the plan text did not fix, both needed for the comparison to be about the model:
     //  * Each engine prices the swap at ITS par rate. OisSwap accrues ACT/360; InterestRateSwap accrues 28/365
-    //    and runs its floating leg to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in
+    //    (the fixed leg ends with a short stub at 5.0). With the OisSwap rate in
     //    CVACalculator the payer is worth +0.4 % of the notional from the start and the CVAs differ by 14 %
     //    (flat curve) and 17 % (sloped curve): a different swap, not a different model.
     //  * Flat 7 % curve. On a sloped curve CVACalculator drifts: its theta(t) takes a finite-difference

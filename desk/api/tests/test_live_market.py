@@ -195,6 +195,7 @@ def test_rebuild_converts_the_real_curve(tmp_path, conn):
         "treasury_latest": "2026-11-10",
         "sofr_latest": "2026-11-09",
         "fred_latest": "2026-11-06",
+        "swaps_latest": None,
         "as_of": "2026-11-10",
         "created": True,
     }
@@ -563,3 +564,59 @@ def test_bootstrap_reprices_every_sofr_quote(app, live_client):
     for q in quotes:
         swap = qfpy.OisSwap(notional, q["rate"], q["days"], 365, qfpy.SwapType.Payer, "SOFR")
         assert abs(swap.npv(ctx.env)) < 1e-6 * notional, q["id"]
+
+
+# --- Tasas swap SOFR de QuantSuite ---------------------------------------------------------
+
+SWAPS = [["1M", 0.0417], ["3M", 0.0427], ["1Y", 0.0451], ["2Y", 0.046], ["3Y", 0.0462],
+         ["4Y", 0.0458], ["5Y", 0.0457], ["7Y", 0.0458], ["10Y", 0.0463], ["30Y", 0.0474]]
+
+
+def _swaps_file(tmp_path, fecha="2026-11-09", tasas=SWAPS, name="cotizaciones.json"):
+    p = tmp_path / name
+    p.write_text(json.dumps({"fecha": fecha, "fuente": "BlueGamma, SOFR swap rates",
+                             "tasas": tasas}), encoding="utf-8")
+    return str(p)
+
+
+def test_tenor_days_match_the_pillar_table():
+    for label, days, tenor in live_market.SOFR_PILLARS:
+        if tenor is not None:
+            assert live_market.tenor_days(label) == days
+
+
+def test_rebuild_uses_published_swaps_and_interpolates_missing_pillars(tmp_path, conn):
+    out = live_market.rebuild_live(conn, _mdf(tmp_path), _fx_series(tmp_path), _swaps_file(tmp_path))
+    data = _live_data(conn)
+    assert _quote(data, "SOFR:1M")["rate"] == 0.0417
+    assert _quote(data, "SOFR:10Y")["rate"] == 0.0463
+    # 6M (182 días) entre 3M (91) y 1Y (365), lineal en días.
+    expected = 0.0427 + (0.0451 - 0.0427) * (182 - 91) / (365 - 91)
+    assert _quote(data, "SOFR:6M")["rate"] == round(expected, 6)
+    src = data["sources"]["curve:SOFR"]
+    assert src["kind"] == "live" and src["as_of"] == "2026-11-09"
+    assert "BlueGamma" in src["label"] and "interpolado linealmente: 6M" in src["label"]
+    assert out["swaps_latest"] == "2026-11-09"
+    row = conn.execute("SELECT label FROM snapshots WHERE id = 'MKT-LIVE'").fetchone()
+    assert row[0] == live_market.LIVE_LABEL_SWAPS
+
+
+@pytest.mark.parametrize(
+    "kind",
+    ["missing", "stale", "short_range", "garbage"],
+)
+def test_without_usable_swaps_the_curve_falls_back_to_treasuries(tmp_path, conn, kind):
+    path = {
+        "missing": str(tmp_path / "no-existe.json"),
+        "stale": _swaps_file(tmp_path, fecha="2026-10-01"),
+        "short_range": _swaps_file(tmp_path, tasas=[["1Y", 0.045], ["5Y", 0.046]]),
+        "garbage": str(tmp_path / "basura.json"),
+    }[kind]
+    if kind == "garbage":
+        (tmp_path / "basura.json").write_text("{no es json", encoding="utf-8")
+    out = live_market.rebuild_live(conn, _mdf(tmp_path), _fx_series(tmp_path), path)
+    plain = live_market.rebuild_live(conn, _mdf(tmp_path, name="b.db"), _fx_series(tmp_path))
+    assert out["swaps_latest"] is None and plain["swaps_latest"] is None
+    data = _live_data(conn)
+    assert data["sources"]["curve:SOFR"]["kind"] == "proxy"
+    assert data["sources"]["curve:SOFR"]["label"] == SOFR_LABEL
