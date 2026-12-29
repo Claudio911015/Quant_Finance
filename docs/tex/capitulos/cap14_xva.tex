@@ -782,14 +782,16 @@ $10^{-6}$ del nocional), y con volatilidad cero el valor a un día difiere del i
 \paragraph{Martingalas.} Es la prueba que valida las derivas. Para una operación con flujos se define el estadístico
 \begin{equation}\label{eq:cap14-martingala}
   Z_D(t)=\frac{V(t)}{D(t)}+\sum_{t_f\in(0,t]}\frac{\mathrm{CF}(t_f)}{D(t_f)}
-  +\mathbf 1_{\{t>0,\;0\le t_0\le t\}}\,\frac{\mathrm{CF}_0}{D(t_0)}
+  +\mathbf 1_{\{t>0\}}\sum_{t_0\in[0,t]}\frac{\mathrm{CF}_0(t_0)}{D(t_0)}
 \end{equation}
-donde $\mathrm{CF}(t_f)$ son solo los cupones y el intercambio final pagados en $t_f$, y $\mathrm{CF}_0$ es el
-intercambio inicial, fechado en $t_0$ (cero si la operación no lo tiene). El intercambio inicial nunca entra en la
-suma, así que no se cuenta dos veces. En $t=0$ el indicador vale cero y $Z_D(0)=V(0)$, porque un intercambio fechado
-hoy ($t_0=0$) está dentro de $V(0)$; para $t>0$ ese intercambio ya salió de $V(t)$ y cuenta como pagado. Si $t_0>0$,
-está en $V(t)$ mientras $t<t_0$ y cuenta como pagado desde $t=t_0$. El estadístico (valor más flujos pagados, ambos
-deflactados) debe tener media $V(0)$ para el numerario $D$ adecuado: la cuenta
+(valor más flujos pagados, ambos deflactados). Aquí $\mathrm{CF}(t_f)$ son los cupones y el intercambio final pagados
+en $t_f$, y no el intercambio inicial, que va solo en $\mathrm{CF}_0$. $\mathrm{CF}_0(t_0)$ es el intercambio inicial
+fechado en $t_0$ (solo los xccy con intercambio inicial, en su nocional con signo), y su suma va en el rango
+$[0,t]$ con el indicador $\mathbf 1_{\{t>0\}}$. Así el intercambio inicial no se cuenta dos veces: para $t>0$ el
+fechado en $0$ ya no está en $V(t)$ y entra en $\mathrm{CF}_0(0)$; en $t=0$ el indicador anula la suma, porque ese
+intercambio fechado hoy está en $V(0)$ y no entra entre los flujos pagados. Un intercambio con inicio futuro $t_0>0$
+está en $V(0)$ y entra en $\mathrm{CF}_0(t_0)$ solo desde $t_0$. El código
+(\codigo{src/xva/exposure_engine.cpp}{paidFlowsDeflated}) aplica esta misma regla. La media de $Z_D(t)$ debe ser $V(0)$ para el numerario $D$ adecuado: la cuenta
 bancaria \cTIIE\ $\mathcal B(t)$ para un swap \MXN\ con colateral \MXN, y la cuenta de colateral $\mathcal B(t)/q(t)$ para el
 swap \USD\ y el XCCY, porque sus flujos se descuentan con $P_{\mathrm M}(\cdot)\,q(\cdot)/q(t)$ y $X_t\,q(t)\,\mathcal B_{\mathrm U}(t)/\mathcal B(t)$
 es martingala con la deriva de la ecuación~\eqref{eq:cap14-fx}. Las pruebas exigen que la media difiera de
