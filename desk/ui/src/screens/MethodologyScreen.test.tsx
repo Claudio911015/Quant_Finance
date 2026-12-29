@@ -397,7 +397,7 @@ describe('MethodologyScreen', () => {
     it('declara que el CVACalculator anterior quedó fuera de uso y su diferencia medida', () => {
       renderScreen();
       expect(xvaRow('Motor anterior retirado')).toContain('CVACalculator');
-      expect(xvaRow('Motor anterior retirado')).toContain('+3.5 %');
+      expect(xvaRow('Motor anterior retirado')).toContain('+1.1 %');
       expect(xvaRow('Motor anterior retirado')).toContain('con pendiente');
     });
 

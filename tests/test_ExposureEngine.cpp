@@ -1081,10 +1081,10 @@ TEST(ExposureEngine, CvaMatchesCvaCalculatorForAFreshAtParSwapOnAFlatCurve) {
     // R2(d), tolerance max(5 % of the CVACalculator CVA, 3 standard errors) as specified.
     //
     // Each engine prices the swap at ITS par rate, which the plan text did not fix and the comparison needs to
-    // be about the model: OisSwap accrues ACT/360; InterestRateSwap accrues 28/365 and runs its floating leg
-    // to 5.0 years against fixed payments up to 4.986. With the OisSwap rate in CVACalculator the payer is
+    // be about the model: OisSwap accrues ACT/360; InterestRateSwap accrues 28/365 and ends both legs at
+    // 5.0 years, with a short final fixed payment, while the OisSwap ends at 4.986. With its rate the payer is
     // worth +0.4 % of the notional from the start: a different swap, not a different model.
-    // CVACalculator is 3.5 % above the exact CVA of the engine's swap on the flat and on the sloped curve.
+    // CVACalculator is 1.1 % above the exact CVA of the engine's swap on the flat and on the sloped curve.
     // The two swaps differ; how much of the gap comes from that has not been isolated.
     const YieldCurve flat = flatTiieCurve(0.07);
     const double engineRate = oisParRate(flat, freshPayDays());

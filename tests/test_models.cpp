@@ -144,7 +144,7 @@ namespace {
     }
 }
 
-// The instantaneous forward jumps at the first pillar (t = 0.5, step 25 of 50); the path must not.
+// Forward jump at pillar t = 0.5 (step 25 of 50): the path moves by that jump, not by the jump / 1e-5.
 TEST(HullWhiteSimulate, NoJumpWhenAStepFallsOnAPillar) {
     HullWhite hw(0.1, 0.015, pillarCurve(InterpolationMethod::CubicSpline));
     const auto path = hw.simulate(1.0, 50, 42);

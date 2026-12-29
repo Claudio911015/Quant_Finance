@@ -468,7 +468,7 @@ const XVA_SECTIONS: Section[] = [
       },
       {
         label: 'Motor anterior retirado',
-        text: 'El CVACalculator anterior (swaps frescos de pagos regulares en una sola moneda) quedó fuera de uso en el desk. En un swap a la par su CVA queda +3.5 % sobre el valor exacto del swap del motor nuevo, con curva plana y con pendiente; los dos swaps no tienen el mismo devengo ni calendario. Sigue en la biblioteca C++ y ya no alimenta ninguna cifra del desk.',
+        text: 'El CVACalculator anterior (swaps frescos de pagos regulares en una sola moneda) quedó fuera de uso en el desk. En un swap a la par su CVA queda +1.1 % sobre el valor exacto del swap del motor nuevo, con curva plana y con pendiente; los dos swaps no tienen el mismo devengo ni calendario. Sigue en la biblioteca C++ y ya no alimenta ninguna cifra del desk.',
       },
       {
         label: 'Curvas de crédito',
