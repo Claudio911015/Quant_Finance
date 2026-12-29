@@ -1302,7 +1302,7 @@ TEST(ExposureEngine, AadMatchesBumpXccySwap) {
 
 TEST(ExposureEngine, AadMatchesBumpCombinedSet) {
     Scenario s;
-    // Every tranche starts before the last exposure date, so no hazard derivative is trivially zero.
+    // Every tranche starts before the last exposure date.
     s.cpTimes = {1.0, 2.0, 3.0, 10.0};
     s.ownTimes = {1.0, 3.0, 10.0};
     const NettingSetSpec set = setOf({s0(), s1(), s2(), s4()}, {x0(), x1(), x2()});
