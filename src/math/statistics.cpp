@@ -17,10 +17,9 @@ double normPDF(double x)
     return std::exp(-0.5 * x * x) / std::sqrt(2.0 * kPi);
 }
 
-/// Inverse normal CDF via Acklam's rational approximation (2010).
-/// Max absolute error < 1.15e-9 across the full domain (0, 1).
-/// Source: Peter J. Acklam, "An algorithm for computing the inverse
-/// normal cumulative distribution function", 2010.
+/// Inverse normal CDF via Acklam's rational approximation, sin paso de
+/// refinamiento. Referencia: Acklam (2003), citado en Andersen y Piterbarg,
+/// vol. 1, cap. 3, §3.1 (Fundamentals).
 double normInvCDF(double p)
 {
     if (p <= 0.0 || p >= 1.0)
