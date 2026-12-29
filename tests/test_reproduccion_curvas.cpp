@@ -1,6 +1,7 @@
-// Reproducción de cifras publicadas para curvas (fila 6 de docs/oficina/cobertura.md).
+// Reproducción de cifras publicadas para curvas (filas 5 y 6 de docs/oficina/cobertura.md).
 // Fuente: hull2021, Hull, Options, Futures, and Other Derivatives, 11.ª ed. global (Pearson, 2021).
 #include <gtest/gtest.h>
+#include <qf/termstructure/ois_bootstrap.hpp>
 #include <qf/termstructure/xccy_bootstrap.hpp>
 #include <qf/termstructure/yieldcurve.hpp>
 #include <cmath>
@@ -23,4 +24,28 @@ TEST(ReproduccionCurvas, Hull2021Ejemplo7_2DescuentoImplicitoEnForwards) {
     const YieldCurve jpy = bootstrapXccyDiscount(q, {}, 110.0, usd, proj);
     for (int k = 1; k <= 3; ++k)
         EXPECT_NEAR(jpy.discountFactor(static_cast<double>(k)), std::exp(-0.015 * k), 6e-5) << "k=" << k;
+}
+
+// Hull 2021, cap. 7, Table 7.3 «OIS Rates and the calculation of the OIS zero curve», p. 176: tasas cero
+// continuas a 1, 3, 6 y 12 meses y a 2 y 5 años, con la curva cero lineal entre vencimientos y los OIS a
+// 2 y 5 años como bonos a la par con cupón trimestral. Los periodos de devengo son fracciones exactas de
+// año (apéndice de DerivaGem, p. 853).
+// Unidad de tiempo: bootstrapOis cuenta en días enteros con t = días/365, y un trimestre (91.25 días) no es
+// entero. Aquí 365 «días» = 1 mes: las tasas van por mes (anual/12), periodDays = 1095 es un trimestre
+// exacto y la cero anual es 12 por la que devuelve la curva. Es un cambio de unidad exacto: R*tau y z*t no
+// cambian y la interpolación lineal es invariante a la escala. Las cuatro tasas cortas componen a su propio
+// plazo, así que son tasas simples (Deposit).
+// Tolerancia 5e-7: media unidad del último dígito publicado (4 decimales en porcentaje).
+TEST(ReproduccionCurvas, Hull2021Tabla7_3BootstrapOis) {
+    const std::vector<OisQuote> quotes = {
+        {365, 0.018 / 12, OisQuote::Deposit},  {1095, 0.020 / 12, OisQuote::Deposit},
+        {2190, 0.022 / 12, OisQuote::Deposit}, {4380, 0.025 / 12, OisQuote::Deposit},
+        {8760, 0.030 / 12, OisQuote::Ois},     {21900, 0.040 / 12, OisQuote::Ois}};
+    const YieldCurve curve = bootstrapOis(quotes, 1095, qf::math::DayCountConvention::ACT_365,
+                                          qf::math::InterpolationMethod::Linear);
+
+    const int months[6] = {1, 3, 6, 12, 24, 60};
+    const double zero[6] = {0.017987, 0.019950, 0.021880, 0.024693, 0.029994, 0.040401};
+    for (int i = 0; i < 6; ++i)
+        EXPECT_NEAR(12.0 * curve.zeroRate(months[i]), zero[i], 5e-7) << "meses=" << months[i];
 }
