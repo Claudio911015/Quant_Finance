@@ -20,10 +20,11 @@ using qf::math::normCDF;
 /// @param P_end      Market discount factor P(0, T_end).
 /// @param X          Bond strike  = 1 / (1 + K·τ).
 /// @param T_start     Option expiry (years).
-/// @param periodLen   Calendar length of the accrual period: T_end − T_start (years).
-///                    This is always 1/frequency (the schedule step), NOT the DCC
-///                    accrual fraction tau. The HW σ_p formula depends on the
-///                    time-calendar interval between the two bond cash-flow dates.
+/// @param periodLen   Calendar length of the accrual period: T_end − T_start (years),
+///                    whatever constructor built the schedule (with a fixed frequency
+///                    it is 1/frequency; with explicit boundary times it can differ).
+///                    NOT the DCC accrual fraction tau. The HW σ_p formula depends on
+///                    the time-calendar interval between the two bond cash-flow dates.
 /// @param hw_a        Hull-White mean reversion speed.
 /// @param hw_sigma    Hull-White volatility.
 /// @return            Option value (unnormalised — caller multiplies by N·(1+K·τ_accrual)).
