@@ -32,6 +32,7 @@ add_library(qf
     models/hullwhite.cpp
     models/heston_model.cpp
     models/heston_calibrator.cpp
+    models/hullwhite_calibration.cpp
     models/bs_model.cpp
     risk/greeks.cpp
     risk/var.cpp

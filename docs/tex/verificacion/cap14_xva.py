@@ -449,7 +449,7 @@ def motor_anterior():
         comun.comprobar("cap14-legacy-%s-viejo" % nombre, anterior, 5e-1)
         comun.comprobar("cap14-legacy-%s-sesgo" % nombre, 100.0 * (anterior / exacto - 1.0), 5e-3)
         comun.comprobar("cap14-legacy-%s-sesgo-motor" % nombre, 100.0 * (motor / exacto - 1.0), 5e-3)
-    # causa: la tasa corta media simulada por HullWhite::simulate queda por encima de la del modelo
+    # la tasa corta media simulada por HullWhite::simulate frente a la del modelo
     curva = casos[1][1]
     hw = qfpy.HullWhite(A1, S1, curva)
     horizonte, pasos, n = 4.4, int(4.4 * 252), 20000
