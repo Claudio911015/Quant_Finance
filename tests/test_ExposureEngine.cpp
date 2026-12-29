@@ -1173,14 +1173,20 @@ struct Scenario {
 
 using Triple = std::array<double, 3>;   // CVA, DVA, FVA
 
-// Step of each kind of input. A bump moves the input by +-h and the derivative is (f(+h) - f(-h)) / 2h, with the
-// same seed, so the paths are the same and the difference is the pathwise derivative the AAD computes.
-constexpr double kRateBump = 1e-5;       // 0.1 bp of zero rate
-constexpr double kModelBump = 1e-5;      // sigma, a, fx vol
-constexpr double kSpotBump = 1e-3;       // MXN per USD
-constexpr double kCreditBump = 1e-6;     // hazard and funding spread
-// Tolerance on each derivative: |aad - fd| <= max(1 % of |fd|, kAbs), kAbs = 1 MXN per unit of input
-// (= 1e-4 MXN per bp of a rate): it only absolves the pillars the set barely touches, where 1 % of nothing is nothing.
+// Each derivative is compared with the central difference (f(+h) - f(-h)) / 2h, with the same seed, so both sides
+// differentiate the same estimator on the same paths: there is no Monte Carlo error between them. What is left:
+//  * Truncation. max(V, 0) and max(-V, 0) have a kink: a (path, date) whose V changes sign inside [-h, h] makes the
+//    difference quotient miss the pathwise derivative. The share of such points, and so this error, shrinks with h
+//    (linearly, on average); it dominates the smooth O(h^2) term. h is small enough to keep it under kRel.
+//  * Rounding of the difference, about eps |X| / h: for |X| ~ 1e6 MXN and h = 1e-7 (rates and model) about 2e-3 MXN
+//    per unit of input, well under kAbs.
+constexpr double kRateBump = 1e-7;       // 0.001 bp of zero rate
+constexpr double kModelBump = 1e-7;      // sigma, a, fx vol
+constexpr double kSpotBump = 1e-5;       // MXN per USD
+constexpr double kCreditBump = 1e-6;     // hazard and funding spread: the exposure does not depend on them (no kink)
+// Tolerance on each derivative: |aad - fd| <= max(kRel |fd|, kAbs). kAbs = 1 MXN per unit of input (= 1e-4 MXN per bp
+// of a rate) only absolves the inputs the set barely touches, where a fraction of nothing is nothing.
+constexpr double kRel = 1e-4;
 constexpr double kAbs = 1.0;
 
 Triple valuesOf(const Scenario& s, const NettingSetSpec& set, const SimConfig& cfg) {
@@ -1212,7 +1218,7 @@ Triple pick(const XvaSensitivities& s, Get get) { return {get(s.cva), get(s.dva)
 void expectAgree(const Triple& aad, const Triple& fd, const std::string& what, double kAbsolute = kAbs) {
     const char* const names[3] = {"CVA", "DVA", "FVA"};
     for (std::size_t k = 0; k < 3; ++k)
-        EXPECT_LE(std::abs(aad[k] - fd[k]), std::max(0.01 * std::abs(fd[k]), kAbsolute))
+        EXPECT_LE(std::abs(aad[k] - fd[k]), std::max(kRel * std::abs(fd[k]), kAbsolute))
             << names[k] << " " << what << ": aad " << aad[k] << " bump " << fd[k];
 }
 
@@ -1288,7 +1294,10 @@ TEST(ExposureEngine, AadMatchesBumpXccySwap) {
 }
 
 TEST(ExposureEngine, AadMatchesBumpCombinedSet) {
-    const Scenario s;
+    Scenario s;
+    // Every tranche starts before the last exposure date.
+    s.cpTimes = {1.0, 2.0, 3.0, 10.0};
+    s.ownTimes = {1.0, 3.0, 10.0};
     const NettingSetSpec set = setOf({s0(), s1(), s2(), s4()}, {x0(), x1(), x2()});
     const XvaSensitivities aad = aadOf(s, set, monthly());
     for (int which = 0; which < 3; ++which) expectCurveAgrees(aad, s, set, monthly(), which);
