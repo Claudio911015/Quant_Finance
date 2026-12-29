@@ -6,9 +6,10 @@
 // Filas 17 y 18a (CVA y DVA). Fuente: green2016, Andrew Green, XVA: Credit, Funding and Capital Valuation
 // Adjustments (Wiley, 2016), cap. 3. La EPE de Green es la esperanza descontada E[exp(-∫r) V+] (ec. 3.13):
 // corresponde a epeDisc.
-// Tolerancia 0.05 (GBP): Green imprime las contribuciones a centavos y hay 10 términos no nulos, así que el
-// redondeo acumulado es <= 10 x 0.005 = 0.05. Los insumos son las columnas impresas de cada tabla.
-// QuantLib no interviene: computeXva integra un perfil de exposición dado.
+// Tolerancia 0.05 (GBP): Green imprime las contribuciones a centavos y el CVA y el DVA tienen cada uno 10
+// términos no nulos, así que la cota del redondeo acumulado, 10 x 0.005 = 0.05, vale para cada uno por
+// separado. El BCVA suma 20 contribuciones (cota 20 x 0.005 = 0.10) y se le exige 0.05, más estricto.
+// Los insumos son las columnas impresas de cada tabla.
 #include <gtest/gtest.h>
 #include <qf/xva/credit_curve.hpp>
 #include <qf/xva/exposure_engine.hpp>
@@ -47,7 +48,8 @@ namespace {
         return PiecewiseHazardCurve(times, hazards);
     }
 
-    // Perfil armado a mano, con una sola trayectoria igual al perfil. computeXva solo usa `times`.
+    // Perfil armado a mano, con una sola trayectoria igual al perfil. De `days`, computeXva solo usa el tamaño;
+    // las fechas salen de `times`.
     ExposureProfile profileFrom(const std::vector<double>& epe, const std::vector<double>& ene) {
         ExposureProfile p{};
         for (std::size_t i = 0; i < epe.size(); ++i) {
