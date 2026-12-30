@@ -37,6 +37,7 @@ if(GTest_FOUND)
         test_reproduccion_fx.cpp
         test_reproduccion_curvas.cpp
         test_reproduccion_credito.cpp
+        test_reproduccion_tasas_cortas.cpp
         test_fx_option.cpp
         test_delta_normal_var.cpp
         test_bond_cashflows.cpp
