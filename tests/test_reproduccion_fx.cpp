@@ -1,9 +1,11 @@
-// Reproducción de cifras publicadas para FX (fila 20 de docs/oficina/cobertura.md).
-// Fuente: hull2021, Hull, Options, Futures, and Other Derivatives, 11.ª ed. global (Pearson, 2021).
+// Reproducción de cifras publicadas para FX (filas 20 y 22 de docs/oficina/cobertura.md).
+// Fuentes: hull2021, Hull, Options, Futures, and Other Derivatives, 11.ª ed. global (Pearson, 2021);
+// wystup2017, Wystup, FX Options and Structured Products, 2.ª ed. (Wiley, 2017).
 // Hull usa tasas continuas; YieldCurve guarda tasas cero continuas, así que se montan curvas planas
 // con esas tasas. Con maturityDays = 365 * k, T = k años exactos.
 #include <gtest/gtest.h>
 #include <qf/instruments/fx_forward.hpp>
+#include <qf/instruments/fx_option.hpp>
 #include <qf/core/market_environment.hpp>
 #include <cmath>
 
@@ -23,6 +25,36 @@ namespace {
         env.setSpot("PAR", spot);
         return env;
     }
+
+    // Entorno de las Tablas 1.4 y 1.5 de Wystup 2017: S = 0.9090 USD por EUR, sigma = 12 %,
+    // rd (USD) = 3.57 %, rf (EUR) = 3.96 %. Las tablas no declaran la convención de tasas; la
+    // inferida, igual para las dos, es depósito simple ACT/360 a 365 días:
+    // DF = 1 / (1 + r * 365/360), es decir, tasa cero continua ln(1 + r * 365/360) con T = 1.
+    MarketEnvironment makeEnvWystup() {
+        const auto continua = [](double r) { return std::log1p(r * 365.0 / 360.0); };
+        MarketEnvironment env = makeEnv(0.9090, continua(0.0357), continua(0.0396));
+        env.setVolatility("PAR", 0.12);
+        return env;
+    }
+
+    double deltaCrudaWystup(double strike) {
+        const FxOption call(1.0, strike, 365, OptionType::Call, FxSide::Buy, "PAR", "DOM", "FOR");
+        return call.greeks(makeEnvWystup()).delta;
+    }
+}
+
+// Wystup 2017, cap. 1, Tabla 1.4, p. 19: call EUR / put USD a 1 año, K = 0.9090.
+// Delta cruda 49.15 % EUR. Convención de delta: spot, sin ajuste por prima (prima pagada en USD),
+// phi e^{-rf tau} N(phi d+) (ec. 16, p. 8; "raw spot delta", p. 17). Tasas: ver makeEnvWystup.
+// Tolerancia 5e-5: el libro publica centésimas de punto porcentual.
+TEST(ReproduccionFx, Wystup2017Tabla1_4DeltaCruda) {
+    EXPECT_NEAR(deltaCrudaWystup(0.9090), 0.4915, 5e-5);
+}
+
+// Wystup 2017, cap. 1, Tabla 1.5, p. 20: misma opción y mercado con K = 0.7000. Delta cruda
+// 94.82 % EUR. Misma convención de delta y de tasas que la Tabla 1.4.
+TEST(ReproduccionFx, Wystup2017Tabla1_5DeltaCruda) {
+    EXPECT_NEAR(deltaCrudaWystup(0.7000), 0.9482, 5e-5);
 }
 
 // Hull 2021, cap. 5, Ejemplo 5.6, p. 139: tasas a 2 años de 3 % (AUD) y 1 % (USD), spot 0.7500 USD/AUD,
