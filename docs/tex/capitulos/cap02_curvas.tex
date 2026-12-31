@@ -10,8 +10,9 @@ construcción vive en C++ (\codigo{include/qf/termstructure/ois_bootstrap.hpp}{b
 \codigo{include/qf/termstructure/xccy_bootstrap.hpp}{bootstrapXccyDiscount}) y el backend solo las arma desde el
 snapshot y elige cuál usa cada flujo (\codigo{desk/api/market.py}{MarketContext}).
 
-Este capítulo documenta, con las convenciones que el código usa de verdad, cuatro cosas: la representación de una
-curva y su interpolación (sección~\ref{sec:cap02-curva}), el bootstrap de las curvas OIS
+Este capítulo documenta, con las convenciones que el código usa de verdad, cinco cosas: la representación de una
+curva y su interpolación (sección~\ref{sec:cap02-curva}), el bootstrap genérico de depósitos y swaps a la par
+(sección~\ref{sec:cap02-bootstrap}), el bootstrap de las curvas OIS
 (sección~\ref{sec:cap02-ois}), el bootstrap de \texttt{MXN-USD} a partir de puntos forward y base de cross
 currency (sección~\ref{sec:cap02-xccy}) y la selección de la curva de descuento según la moneda de colateral
 (sección~\ref{sec:cap02-contexto}). El swap OIS que se reprecia con estas curvas se trata en el
@@ -103,6 +104,51 @@ interpolación se conserva. El backend los usa en \codigo{desk/api/market.py}{_s
   instantánea y esa discontinuidad no se corrige. Tampoco se usa interpolación sobre el logaritmo del factor de
   descuento ni forwards monótonas convexas. El contraste con QuantLib (capítulo~\ref{cap:validacion}) comprueba que
   la interpolación es exactamente esta.
+\end{diferencia}
+
+\subsection{Bootstrap genérico de depósitos y swaps a la par}\label{sec:cap02-bootstrap}
+
+\begingroup\raggedright
+La función \codigo{src/termstructure/bootstrap.cpp}{bootstrap} construye una curva cero a partir de una lista de
+instrumentos \codigo{include/qf/termstructure/bootstrap.hpp}{BootstrapInstrument}, con el vencimiento $T$ en años,
+la tasa $R$ (decimal anual), el tipo y, para un swap, la frecuencia $\nu$ (pagos por año). El método de referencia es
+el de \citet{hull2021}, sección~4.7 «Determining zero rates» (pp.~106--108, Tablas 4.3 y~4.4), que despeja las tasas
+cero de vencimiento en vencimiento; la Tabla~7.3 (p.~176) del mismo libro lo aplica a tasas cotizadas a la par.
+
+\paragraph{Instrumentos.} En un depósito (\texttt{Deposit}), $R$ es ya la tasa cero con composición continua y se
+toma tal cual: $z(T)=R$, sin conversión. Un swap (\texttt{Swap}) se trata como un bono a la par que paga en
+$t_i=i/\nu$, $i=1,\dots,N$, con $N=\nu T$, $t_N=T$ y devengo $\Delta t=1/\nu$:
+\begin{equation}\label{eq:cap02-bootstrap-par}
+  R\sum_{i=1}^{N}\Delta t\;P(t_i) \;=\; 1 - P(T),
+\end{equation}
+con $P(t)=\exp\{-z(t)\,t\}$ el factor de descuento de~\eqref{eq:cap02-df}.
+
+\paragraph{Orden y validaciones.} Los instrumentos se entregan con vencimientos estrictamente crecientes, el primero
+es un depósito y el vencimiento de cada swap cae en la malla $1/\nu$: $\nu T$ es un entero con tolerancia $10^{-9}$.
+También se exige una lista no vacía, vencimientos positivos y finitos, tasas finitas y $\nu>0$. Si algo de esto falla
+se lanza \texttt{std::invalid\_argument}. Un depósito solo tampoco basta, porque \texttt{YieldCurve} exige dos pilares.
+
+\paragraph{Pilares de swap.} Los instrumentos se procesan una vez, en orden. Para cada swap la incógnita es la tasa
+cero $z$ del pilar nuevo $(T,z)$: la curva de prueba son los pilares ya resueltos más ese pilar, construida con el
+mismo \texttt{method} que la curva que se devuelve, y el residuo
+$g(z)=R\sum_{i}\Delta t\,P(t_i;z)-\bigl(1-P(T;z)\bigr)$ se anula con el método de Brent en $[-0.5,\,2.0]$, con
+tolerancia $10^{-14}$ y 200 iteraciones como máximo. Si $g(-0.5)\,g(2.0)>0$, es decir, si no hay cambio de signo que
+acote una raíz en el intervalo, se lanza \texttt{std::runtime\_error}.
+
+\paragraph{Interpolación y extrapolación.} El \texttt{method} por defecto es \texttt{CubicSpline}. Con
+\texttt{Linear}, que es local, cada swap se recupera exactamente. Con \texttt{CubicSpline} un pilar posterior mueve
+los tramos anteriores, y esos swaps solo se recuperan de forma aproximada. \texttt{LogLinear} se rechaza con
+\texttt{std::invalid\_argument}. Antes del primer pilar y después del último la tasa cero es plana, como en
+\codigo{src/math/interpolation.cpp}{Interpolator::operator()}.
+\par\endgroup
+
+\begin{diferencia}
+  \citet{hull2021} (sección~4.7) parte de bonos cupón cero y con cupón a cualquier precio;
+  \texttt{bootstrap()} solo acepta, además de depósitos, bonos a la par. El depósito entra ya en composición continua,
+  así que la conversión desde el precio o la tasa cotizada queda a cargo de quien llama. La extrapolación plana
+  coincide con la que supone Hull en la sección~4.7; la interpolación por defecto, en cambio, es la spline cúbica y
+  no la lineal. La función no está expuesta en \texttt{qfpy} ni la usa la desk, que construye sus curvas OIS con
+  \texttt{bootstrapOis} (sección~\ref{sec:cap02-ois}).
 \end{diferencia}
 
 \subsection{Bootstrap de las curvas OIS (TIIE-F y SOFR)}\label{sec:cap02-ois}
@@ -290,6 +336,8 @@ choque de SOFR.
         \codigo{src/termstructure/yieldcurve.cpp}{YieldCurve::parallelBump} y
         \codigo{src/termstructure/yieldcurve.cpp}{YieldCurve::bumped}, desde Python
         \codigo{desk/api/market.py}{_shift_curve}.
+  \item Bootstrap genérico, ecuación~\eqref{eq:cap02-bootstrap-par}:
+        \codigo{src/termstructure/bootstrap.cpp}{bootstrap}, solo en C++ (sección~\ref{sec:cap02-bootstrap}).
   \item Bootstrap OIS, ecuaciones~\eqref{eq:cap02-deposito}--\eqref{eq:cap02-cerrada}:
         \codigo{src/termstructure/ois_bootstrap.cpp}{bootstrapOis}, con el calendario de pagos
         \codigo{src/termstructure/ois_bootstrap.cpp}{oisPaymentDays} (también expuesto como
@@ -447,6 +495,7 @@ QuantLib; su validación son las pruebas de reprecio de arriba.
 
 Para los métodos de interpolación de curvas y su efecto en las forwards se sigue a \citet{hagan2006}; el marco de
 curvas múltiples y la separación entre proyección y descuento está en \citet{ametrano2013}, y la construcción de
-curvas de swaps con y sin colateral en \citet{fujii2009}. La tasa par de un swap sobre una sola curva y la réplica de la
+curvas de swaps con y sin colateral en \citet{fujii2009}. El bootstrap genérico de tasas cero
+(sección~\ref{sec:cap02-bootstrap}) sigue a \citet{hull2021}. La tasa par de un swap sobre una sola curva y la réplica de la
 pata flotante son resultados estándar, que se encuentran por ejemplo en \citet{brigo2006} y \citet{andersen2010}; la
 paridad cubierta de tasas que aquí se despeja en~\eqref{eq:cap02-paridad} se presenta, entre otros, en \citet{hull2018}.
