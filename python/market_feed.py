@@ -147,6 +147,15 @@ def fetch_treasury_curve_fred() -> qfpy.YieldCurve:
 # Equity: spot + vol implícita ATM
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _spot_valido(x) -> Optional[float]:
+    """Devuelve x como float si es finito y > 0; si no, None."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if np.isfinite(v) and v > 0.0 else None
+
+
 def fetch_equity(ticker: str,
                  target_expiry_days: int = 30
                  ) -> Tuple[float, float]:
@@ -163,11 +172,13 @@ def fetch_equity(ticker: str,
     """
     tk = yf.Ticker(ticker)
 
-    # Spot — fast_info.previous_close es robusto; fallback a download histórico
+    # Spot — último precio (fast_info.last_price), para que coincida con la cadena
+    # de opciones. previous_close es el cierre de la sesión anterior: no sirve aquí.
+    # Si falta, no es finito o es <= 0, fallback a la última descarga histórica.
     info = tk.fast_info
-    spot = getattr(info, "previous_close", None) or getattr(info, "regular_market_previous_close", None)
+    spot = _spot_valido(getattr(info, "last_price", None))
     if spot is None:
-        spot = _yf_last_close(ticker)
+        spot = _spot_valido(_yf_last_close(ticker))
     if spot is None:
         raise RuntimeError(f"fetch_equity: no se pudo obtener spot para {ticker}")
 

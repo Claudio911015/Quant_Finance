@@ -1,3 +1,4 @@
+import os
 import sys
 import types
 import math
@@ -77,7 +78,7 @@ _requests_stub.get = MagicMock()
 sys.modules["requests"] = _requests_stub
 
 # Ahora importar el módulo bajo test
-sys.path.insert(0, "/home/claudio/Git/Quant_Finance/python")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import market_feed  # noqa: E402
 from market_feed import _yf_last_close  # noqa: E402
 
@@ -243,6 +244,7 @@ def _make_ticker_mock(spot_val, options=(), option_chain_side_effect=None):
     """Crea un mock de yf.Ticker con spot y opciones configurables."""
     tk = MagicMock()
     tk.fast_info.previous_close = spot_val
+    tk.fast_info.last_price = spot_val
     tk.options = options
     if option_chain_side_effect is not None:
         tk.option_chain.side_effect = option_chain_side_effect
@@ -346,6 +348,70 @@ def test_fetch_equity_option_iv_nan_falls_back_to_hv30():
     assert spot == pytest.approx(200.0)
     assert iv > 0.0
     assert not np.isnan(iv)
+
+
+def _hist_60d(base: float, seed: int):
+    """Historia de 40 cierres para el fallback HV30."""
+    import pandas as pd
+    dates = pd.date_range("2026-01-01", periods=40, freq="B")
+    prices = base * np.exp(np.cumsum(np.random.default_rng(seed).normal(0, 0.01, 40)))
+    return pd.DataFrame({"Close": prices}, index=dates)
+
+
+def test_fetch_equity_spot_es_last_price_y_atm_sale_de_ese_precio():
+    """previous_close=100, last_price=110: spot 110, ATM en strike 110, IV media 0.32."""
+    import pandas as pd
+
+    tk_mock = _make_ticker_mock(spot_val=100.0, options=("2026-07-18",))
+    tk_mock.fast_info.last_price = 110.0
+    calls = pd.DataFrame({"strike": [100.0, 110.0], "impliedVolatility": [0.20, 0.30]})
+    puts  = pd.DataFrame({"strike": [100.0, 110.0], "impliedVolatility": [0.22, 0.34]})
+    chain_mock = MagicMock()
+    chain_mock.calls = calls
+    chain_mock.puts  = puts
+    tk_mock.option_chain.return_value = chain_mock
+
+    with patch("market_feed.yf.Ticker", return_value=tk_mock):
+        spot, iv = fetch_equity("FAKE")
+
+    assert spot == pytest.approx(110.0)
+    assert iv == pytest.approx(0.32)
+
+
+def test_fetch_equity_spot_nan_usa_yf_last_close():
+    """previous_close y last_price NaN: el spot sale de _yf_last_close (105)."""
+    tk_mock = _make_ticker_mock(spot_val=float("nan"), options=())
+    hist = _hist_60d(105.0, seed=21)
+
+    with patch("market_feed.yf.Ticker", return_value=tk_mock), \
+         patch("market_feed.yf.download", return_value=hist), \
+         patch("market_feed._yf_last_close", return_value=105.0):
+        spot, iv = fetch_equity("FAKE")
+
+    assert spot == pytest.approx(105.0)
+
+
+def test_fetch_equity_spot_nan_sin_respaldo_lanza():
+    """previous_close y last_price NaN y _yf_last_close None: RuntimeError."""
+    tk_mock = _make_ticker_mock(spot_val=float("nan"), options=())
+
+    with patch("market_feed.yf.Ticker", return_value=tk_mock), \
+         patch("market_feed._yf_last_close", return_value=None):
+        with pytest.raises(RuntimeError, match="no se pudo obtener spot"):
+            fetch_equity("FAKE")
+
+
+def test_fetch_equity_spot_cero_no_se_acepta():
+    """previous_close y last_price en 0.0: no son spot válido; usa _yf_last_close (105)."""
+    tk_mock = _make_ticker_mock(spot_val=0.0, options=())
+    hist = _hist_60d(105.0, seed=22)
+
+    with patch("market_feed.yf.Ticker", return_value=tk_mock), \
+         patch("market_feed.yf.download", return_value=hist), \
+         patch("market_feed._yf_last_close", return_value=105.0):
+        spot, iv = fetch_equity("FAKE")
+
+    assert spot == pytest.approx(105.0)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
