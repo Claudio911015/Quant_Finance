@@ -227,7 +227,7 @@ def fetch_equity(ticker: str,
                 f"({len(close)} observaciones)"
             )
         log_ret = np.log(close / close.shift(1)).dropna()
-        hv = float(log_ret.std() * np.sqrt(252))
+        hv = float(log_ret.tail(30).std() * np.sqrt(252))
         if np.isnan(hv) or hv <= 0.0:
             raise RuntimeError(
                 f"fetch_equity: HV30 inválida ({hv}) para {ticker}"

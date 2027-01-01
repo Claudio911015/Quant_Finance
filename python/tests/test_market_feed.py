@@ -1,3 +1,4 @@
+import os
 import sys
 import types
 import math
@@ -77,7 +78,7 @@ _requests_stub.get = MagicMock()
 sys.modules["requests"] = _requests_stub
 
 # Ahora importar el módulo bajo test
-sys.path.insert(0, "/home/claudio/Git/Quant_Finance/python")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # python/ de este worktree
 import market_feed  # noqa: E402
 from market_feed import _yf_last_close  # noqa: E402
 
@@ -249,6 +250,31 @@ def _make_ticker_mock(spot_val, options=(), option_chain_side_effect=None):
     return tk
 
 
+def _hv30_ref(close):
+    """HV30 de referencia: desviación muestral (ddof=1) de los últimos 30 retornos log, anualizada a 252."""
+    r = np.diff(np.log(np.asarray(close, dtype=float)))
+    return np.std(r[-30:], ddof=1) * np.sqrt(252)
+
+
+def test_fetch_equity_hv30_usa_solo_los_ultimos_30_retornos():
+    """La HV30 usa los últimos 30 retornos, no toda la ventana de 60 días descargada."""
+    import pandas as pd
+
+    ret = np.array([0.05, -0.05] * 5 + [0.01, -0.01] * 15)       # 40 retornos
+    prices = 100.0 * np.exp(np.concatenate([[0.0], np.cumsum(ret)]))  # 41 precios
+    dates = pd.date_range("2026-01-01", periods=len(prices), freq="B")
+    hist_df = pd.DataFrame({"Close": prices}, index=dates)
+
+    tk_mock = _make_ticker_mock(spot_val=100.0, options=())
+
+    with patch("market_feed.yf.Ticker", return_value=tk_mock), \
+         patch("market_feed.yf.download", return_value=hist_df):
+        spot, iv = fetch_equity("FAKE")
+
+    assert spot == pytest.approx(100.0)
+    assert iv == pytest.approx(np.std(ret[-30:], ddof=1) * np.sqrt(252), rel=1e-10)
+
+
 def test_fetch_equity_uses_hv30_when_no_options():
     """Si no hay opciones disponibles, usa HV30 como vol."""
     import pandas as pd
@@ -265,8 +291,7 @@ def test_fetch_equity_uses_hv30_when_no_options():
         spot, iv = fetch_equity("FAKE")
 
     assert spot == pytest.approx(150.0)
-    assert iv > 0.0
-    assert not np.isnan(iv)
+    assert iv == pytest.approx(_hv30_ref(prices), rel=1e-10)
 
 
 def test_fetch_equity_raises_when_hv30_hist_empty():
@@ -319,7 +344,7 @@ def test_fetch_equity_option_chain_empty_falls_back_to_hv30():
         spot, iv = fetch_equity("FAKE")
 
     assert spot == pytest.approx(200.0)
-    assert iv > 0.0
+    assert iv == pytest.approx(_hv30_ref(prices), rel=1e-10)
 
 
 def test_fetch_equity_option_iv_nan_falls_back_to_hv30():
@@ -344,8 +369,7 @@ def test_fetch_equity_option_iv_nan_falls_back_to_hv30():
         spot, iv = fetch_equity("FAKE")
 
     assert spot == pytest.approx(200.0)
-    assert iv > 0.0
-    assert not np.isnan(iv)
+    assert iv == pytest.approx(_hv30_ref(prices), rel=1e-10)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
